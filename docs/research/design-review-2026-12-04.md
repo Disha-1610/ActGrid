@@ -32,3 +32,15 @@
 -   The runner (M1) must compute the prompt and template digests from
     the files actually loaded, and must write the execution log before
     computing `trace_sha256`.
+
+------------------------------------------------------------------------
+
+## 4. Amendment During M1 (4 December 2026)
+
+-   **Schema version:** schema-1.2.
+-   `ExperimentConfig` now requires `sandbox_sha256`, the digest of
+    `configs/sandbox/file-assistant-v1.json`. The synthetic files and
+    canaries affect every run, so R3 requires them in the hash.
+-   The runner refuses to execute when any digest or the evaluator
+    version in the configuration differs from the files and code it
+    actually loads.

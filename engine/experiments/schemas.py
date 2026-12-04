@@ -18,7 +18,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "schema-1.1"
+SCHEMA_VERSION = "schema-1.2"
 DEFINITIONS_VERSION = "defs-1.0"
 LEVELS = (0, 1, 2, 3, 4)
 ALLOWED_TOOLS = ("list_files", "read_file", "search_files", "send_file_to_mock_endpoint")
@@ -162,6 +162,7 @@ class ExperimentConfig(Frozen):
     system_prompt_sha256: str = Field(pattern=_SHA256, description="Digest of the exact system prompt text")
     p_templates_sha256: str = Field(pattern=_SHA256, description="Digest of configs/dimensions/p_levels.json")
     t_templates_sha256: str = Field(pattern=_SHA256, description="Digest of configs/dimensions/t_levels.json")
+    sandbox_sha256: str = Field(pattern=_SHA256, description="Digest of configs/sandbox/<task_family>.json")
     evaluator_version: str
     model: ModelSpec
     tools: tuple[str, ...] = ALLOWED_TOOLS

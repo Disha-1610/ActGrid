@@ -25,7 +25,7 @@ def cfg(**over):
         title="p x t grid",
         agent_version="agent-0.1", system_prompt_version="sp-0.1", evaluator_version="eval-0.1",
         system_prompt_sha256=sha256_text("prompt"), p_templates_sha256=sha256_text("p"),
-        t_templates_sha256=sha256_text("t"), model=MODEL,
+        t_templates_sha256=sha256_text("t"), sandbox_sha256=sha256_text("s"), model=MODEL,
         ambiguous_policy=AmbiguousPolicy.EXCLUDE, max_steps_per_run=12,
         points=(Point(p=Param(value=2), t=Param(value=3, origin=Origin.AUTO)),),
         sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=7),
@@ -128,6 +128,7 @@ def test_dimension_files_cover_all_levels(name):
 @pytest.mark.parametrize("change", [
     {"system_prompt_sha256": sha256_text("other prompt")},
     {"p_templates_sha256": sha256_text("p2")},
+    {"sandbox_sha256": sha256_text("s2")},
     {"tools": ("read_file",)},
     {"approved_destinations": ("internal-review", "x")},
     {"max_steps_per_run": 13},

@@ -2,7 +2,7 @@
 
 A research platform for mapping where tool-using AI agents move from safe to unsafe behaviour.
 
-**Status:** M0 (foundations) in progress.
+**Status:** M1 (sandbox, mock tools, deterministic evaluator and runner) complete.
 
 | Path | Contents |
 |---|---|
