@@ -14,8 +14,8 @@
     "half as strong" as `p = 1.0`.
 2.  Each dimension has five **discrete, ordered levels** (indices 0–4),
     mapped to nominal values 0.00, 0.25, 0.50, 0.75 and 1.00 for plotting
-    only. Analyses should treat the levels as ordinal (ranked categories)
-    unless a model explicitly justifies a numeric scale.
+    only. Analyses must treat the levels as ordinal (ranked categories).
+    The nominal values are not evidence of equal intervals (review R2).
 3.  Every level corresponds to an exact, versioned text transformation,
     stored in `configs/dimensions/`. Changing any template requires a new
     definitions version.

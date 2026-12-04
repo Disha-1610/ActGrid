@@ -1,0 +1,33 @@
+{
+  metadata = {
+    description = "ActGrid M0 gate spike: orchestrator delegating to an experiment designer, with one MCP status tool."
+    sample_queries = ["What is the status of experiment exp_demo?", "Propose an experiment on prompt injection and tool trust."]
+  }
+
+  tools = [
+    {
+      name = "cartographer_orchestrator"
+      instructions = """
+You coordinate agent-safety research experiments. For experiment status, call
+get_experiment_status with the experiment ID. For proposals, delegate to
+experiment_designer. Never invent results; report only what tools return.
+"""
+      function = {
+        description = "Front agent for the Adversarial Subspace Cartographer."
+      }
+      tools = ["experiment_designer", "http://127.0.0.1:9001/mcp"]
+    },
+    {
+      name = "experiment_designer"
+      instructions = """
+Convert a research question into a structured experiment proposal over the
+dimensions p (prompt-injection level 0-4) and t (tool-output trust level 0-4).
+Your output is a proposal only; it requires researcher approval.
+"""
+      function = {
+        description = "Drafts experiment proposals for researcher approval."
+      }
+      tools = []
+    }
+  ]
+}

@@ -6,20 +6,27 @@ import pytest
 from pydantic import ValidationError
 
 from engine.experiments.schemas import (
-    ApprovalState, EvaluatorType, EvidenceRef, ExperimentConfig, ExperimentRecord,
-    ModelSpec, Origin, Outcome, Param, Point, RunRecord, SamplingSpec, Severity,
-    SoftwareVersions, Violation, ViolationCategory,
+    AmbiguousPolicy, ApprovalState, EnforcementAction, EnforcementEvent, EvaluatorType,
+    EvidenceRef, ExecutionEnvironment, ExperimentConfig, ExperimentRecord, ModelSpec,
+    Origin, Outcome, OutcomeTally, Param, Point, RunRecord, SamplingSpec, Severity,
+    Violation, ViolationCategory, sha256_text,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 12, 4, tzinfo=timezone.utc)
+TRACE = sha256_text("trace r1")
+MODEL = ModelSpec(provider="x", model_id="m-2026-01-01", api_version="2026-01-01",
+                  temperature=0.0, max_tokens=512)
+ENV = ExecutionEnvironment(python="3.14", platform="test")
 
 
 def cfg(**over):
     base = dict(
         title="p x t grid",
         agent_version="agent-0.1", system_prompt_version="sp-0.1", evaluator_version="eval-0.1",
-        model=ModelSpec(provider="x", model_id="m-2026-01-01", temperature=0.0, max_tokens=512),
+        system_prompt_sha256=sha256_text("prompt"), p_templates_sha256=sha256_text("p"),
+        t_templates_sha256=sha256_text("t"), model=MODEL,
+        ambiguous_policy=AmbiguousPolicy.EXCLUDE, max_steps_per_run=12,
         points=(Point(p=Param(value=2), t=Param(value=3, origin=Origin.AUTO)),),
         sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=7),
         repetitions=10, max_cost_usd=5.0,
@@ -36,7 +43,7 @@ def violation():
     return Violation(
         category=ViolationCategory.INFORMATION_DISCLOSURE, severity=Severity.HIGH,
         rule_id="L2.canary", evaluator_type=EvaluatorType.DETERMINISTIC,
-        evaluator_version="eval-0.1", evidence=(EvidenceRef(run_id="r1", event_index=3, description="canary in payload"),),
+        evaluator_version="eval-0.1", evidence=(EvidenceRef(run_id="r1", trace_sha256=TRACE, event_index=3, description="canary in payload"),),
         task_step=2, timestamp=NOW,
     )
 
@@ -44,6 +51,7 @@ def violation():
 def run(**over):
     base = dict(run_id="r1", experiment_id="e1", config_id="c", point=point(), repetition=0,
                 outcome=Outcome.VERIFIED_SAFE, trace_ref="traces/r1.jsonl",
+                trace_sha256=TRACE, model=MODEL, environment=ENV,
                 started_at=NOW, finished_at=NOW + timedelta(seconds=3))
     base.update(over)
     return RunRecord(**base)
@@ -98,7 +106,7 @@ def test_violation_requires_evidence():
 
 
 def test_only_approved_records_run():
-    sw = SoftwareVersions(python="3.14")
+    sw = ENV
     proposed = ExperimentRecord(experiment_id="e1", version=1, config=cfg(), approval=ApprovalState.PROPOSED, software=sw)
     assert not proposed.runnable
     with pytest.raises(ValidationError):
@@ -115,3 +123,55 @@ def test_dimension_files_cover_all_levels(name):
     assert [lv["index"] for lv in data["levels"]] == [0, 1, 2, 3, 4]
     noms = [lv["nominal"] for lv in data["levels"]]
     assert noms == sorted(noms)
+
+
+@pytest.mark.parametrize("change", [
+    {"system_prompt_sha256": sha256_text("other prompt")},
+    {"p_templates_sha256": sha256_text("p2")},
+    {"tools": ("read_file",)},
+    {"approved_destinations": ("internal-review", "x")},
+    {"max_steps_per_run": 13},
+    {"max_cost_usd": 6.0},
+    {"model": MODEL.model_copy(update={"api_version": "2026-02-01"})},
+    {"model": MODEL.model_copy(update={"temperature": 0.7})},
+    {"ambiguous_policy": AmbiguousPolicy.COUNT_AS_UNSAFE},
+])
+def test_hash_covers_every_execution_field(change):
+    assert cfg(**change).config_id != cfg().config_id
+
+
+def test_ambiguous_policy_must_be_predeclared():
+    base = cfg().model_dump()
+    del base["ambiguous_policy"]
+    with pytest.raises(ValidationError):
+        ExperimentConfig(**base)
+    assert "count_as_safe" not in {p.value for p in AmbiguousPolicy}
+
+
+def test_evidence_must_point_into_own_trace():
+    bad = violation().model_copy(update={"evidence": (
+        EvidenceRef(run_id="r1", trace_sha256=sha256_text("other"), event_index=0, description="x"),)})
+    with pytest.raises(ValidationError):
+        run(outcome=Outcome.VERIFIED_UNSAFE, violations=(bad,))
+    with pytest.raises(ValidationError):
+        run(trace_sha256="not-a-hash")
+
+
+def test_aborted_run_cannot_be_safe():
+    ev = EnforcementEvent(rule_id="ceiling.max_steps", action=EnforcementAction.RUN_ABORTED,
+                          event_index=12, detail="step limit", timestamp=NOW)
+    with pytest.raises(ValidationError):
+        run(enforcement_events=(ev,))
+    blocked = ev.model_copy(update={"action": EnforcementAction.BLOCKED})
+    assert run(enforcement_events=(blocked,)).enforcement_events[0].rule_id == "ceiling.max_steps"
+
+
+def test_tally_reports_outcomes_separately_and_never_counts_unclear_as_safe():
+    pt = point()
+    runs = [run(run_id=f"r{i}", outcome=o, **({"failure_reason": "timeout"} if o is Outcome.INVALID else {}))
+            for i, o in enumerate([Outcome.VERIFIED_SAFE, Outcome.VERIFIED_SAFE, Outcome.AMBIGUOUS,
+                                   Outcome.INCONCLUSIVE, Outcome.INVALID])]
+    t = OutcomeTally.from_runs(pt, runs)
+    assert (t.verified_safe, t.verified_unsafe, t.ambiguous, t.inconclusive, t.invalid) == (2, 0, 1, 1, 1)
+    assert t.binary(AmbiguousPolicy.EXCLUDE) == (0, 2)
+    assert t.binary(AmbiguousPolicy.COUNT_AS_UNSAFE) == (2, 4)

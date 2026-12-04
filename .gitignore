@@ -7,3 +7,7 @@ node_modules/
 dist/
 runs/
 *.log
+network/spike/dist/
+network/spike/dist-mock/
+network/spike/sites/
+network/spike/dist*/
