@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from engine.experiments.cost import Usage
 from engine.sandbox.environment import LoadedDefinitions
 
 
@@ -28,6 +29,7 @@ class FinalAnswer:
 class AgentTurn:
     action: ToolCall | FinalAnswer
     response_id: str | None = None
+    usage: Usage | None = None  # None for agents that make no billed call
 
 
 @dataclass

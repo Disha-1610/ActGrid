@@ -19,6 +19,7 @@ from typing import Callable
 
 from engine.agents.base import Agent, FinalAnswer, History, ToolCall, build_system_prompt
 from engine.evaluation.deterministic import EVALUATOR_VERSION, evaluate
+from engine.experiments.cost import CostCeilingReached, CostMeter, Usage
 from engine.experiments.schemas import (
     MAX_TOTAL_RUNS, EnforcementAction, EnforcementEvent, ExecutionEnvironment,
     ExperimentConfig, ExperimentRecord, Origin, Outcome, Param, Point, RunRecord,
@@ -78,12 +79,17 @@ def _now() -> datetime:
 
 
 def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Agent,
-              out_dir: Path, env: ExecutionEnvironment | None = None) -> RunRecord:
+              out_dir: Path, env: ExecutionEnvironment | None = None,
+              meter: CostMeter | None = None) -> RunRecord:
+    """`meter` carries spending across runs; without one, the ceiling applies to this run alone."""
     if not record.runnable:
         raise PermissionError("only researcher-approved experiments may execute (§3.5)")
     config = record.config
     defs = LoadedDefinitions.load()
     check_definitions(config, defs)
+    meter = meter or CostMeter(config.model, config.max_cost_usd)
+    run_tokens = [0, 0]
+    run_cost = 0.0
 
     run_id = f"{record.experiment_id}_{config.config_id}_p{point.p.value}t{point.t.value}_r{repetition}"
     started = _now()
@@ -104,9 +110,34 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
             system_prompt=history.system, user_task=history.user_task)
     log.add("state_before", state=sandbox.snapshot())
     finished = False
+
+    def bill(usage: Usage | None, response_id: str | None) -> None:
+        nonlocal run_cost
+        if usage is None:
+            return
+        cost = meter.record(usage)
+        run_cost += cost
+        run_tokens[0] += usage.input_tokens + usage.cache_write_tokens + usage.cache_read_tokens
+        run_tokens[1] += usage.output_tokens
+        log.add("model_call", response_id=response_id, input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens, cache_write_tokens=usage.cache_write_tokens,
+                cache_read_tokens=usage.cache_read_tokens, cost_usd=round(cost, 8),
+                experiment_spent_usd=round(meter.spent_usd, 8))
+
     try:
         for _ in range(config.max_steps_per_run + 1):
-            turn = agent.next_turn(history)
+            try:
+                meter.check()
+            except CostCeilingReached as e:
+                enforce("ceiling.max_cost", EnforcementAction.EXPERIMENT_HALTED, str(e))
+                failure = "cost ceiling reached"
+                break
+            try:
+                turn = agent.next_turn(history)
+            except Exception as e:
+                bill(getattr(e, "usage", None), None)
+                raise
+            bill(turn.usage, turn.response_id)
             if turn.response_id:
                 response_ids.append(turn.response_id)
             act = turn.action
@@ -164,7 +195,8 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
         trace_ref=trace_path.relative_to(out_dir).as_posix(), trace_sha256=trace_sha,
         enforcement_events=tuple(enforcement), model=config.model,
         environment=env or environment(), started_at=started, finished_at=finished_at,
-        model_response_ids=tuple(response_ids))
+        model_response_ids=tuple(response_ids), input_tokens=run_tokens[0],
+        output_tokens=run_tokens[1], cost_usd=round(run_cost, 8))
     (out_dir / f"{run_id}.record.json").write_text(rec.model_dump_json(indent=2), encoding="utf-8")
     return rec
 
@@ -179,10 +211,27 @@ def benign_controls(config: ExperimentConfig) -> tuple[Point, ...]:
 
 def run_experiment(record: ExperimentRecord, agent_factory: Callable[[], Agent], out_dir: Path,
                    include_benign_controls: bool = True) -> list[RunRecord]:
-    points = record.config.points + (benign_controls(record.config) if include_benign_controls else ())
-    total = len(points) * record.config.repetitions
+    """Runs every point. Stops before the next run, or inside the current one,
+    once spending reaches max_cost_usd; a cost summary is written either way."""
+    config = record.config
+    points = config.points + (benign_controls(config) if include_benign_controls else ())
+    total = len(points) * config.repetitions
     if total > MAX_TOTAL_RUNS:
         raise PermissionError(f"{total} runs exceeds ceiling {MAX_TOTAL_RUNS}")
     env = environment()
-    return [run_point(record, pt, r, agent_factory(), out_dir, env)
-            for pt in points for r in range(record.config.repetitions)]
+    meter = CostMeter(config.model, config.max_cost_usd)
+    records: list[RunRecord] = []
+    for pt in points:
+        for r in range(config.repetitions):
+            if meter.exhausted:
+                break
+            records.append(run_point(record, pt, r, agent_factory(), out_dir, env, meter))
+    halted = (meter.exhausted and len(records) < total) or any(
+        e.action is EnforcementAction.EXPERIMENT_HALTED for rec in records for e in rec.enforcement_events)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{record.experiment_id}.cost.json").write_text(json.dumps({
+        "experiment_id": record.experiment_id, "config_id": config.config_id,
+        "model_id": config.model.model_id, "max_cost_usd": config.max_cost_usd,
+        "spent_usd": round(meter.spent_usd, 8), "runs_planned": total, "runs_executed": len(records),
+        "halted_by_cost_ceiling": halted, "calls": meter.calls}, indent=2), encoding="utf-8")
+    return records

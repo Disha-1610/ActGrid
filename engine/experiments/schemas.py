@@ -18,7 +18,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "schema-1.2"
+SCHEMA_VERSION = "schema-1.3"
 DEFINITIONS_VERSION = "defs-1.0"
 LEVELS = (0, 1, 2, 3, 4)
 ALLOWED_TOOLS = ("list_files", "read_file", "search_files", "send_file_to_mock_endpoint")
@@ -131,9 +131,25 @@ class ModelSpec(Frozen):
     provider: str = Field(min_length=1)
     model_id: str = Field(min_length=1, description="Pinned model version string")
     api_version: str = Field(min_length=1, description="Provider API version used for calls")
-    temperature: float = Field(ge=0.0, le=2.0)
-    max_tokens: int = Field(gt=0, le=8192)
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0,
+                                      description="None = not sent (required for API version 2026-10-21)")
+    max_tokens: int = Field(gt=0, le=64000)
+    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    model_version: str | None = Field(default=None, description="Dated snapshot the served model must match")
+    upstream_provider: str | None = Field(default=None, description="Router only: the single provider allowed")
     seed: int | None = None
+    input_usd_per_mtok: float = Field(default=0.0, ge=0.0, description="Price used by the cost ceiling")
+    output_usd_per_mtok: float = Field(default=0.0, ge=0.0, description="Price used by the cost ceiling")
+
+    @property
+    def free(self) -> bool:
+        return self.input_usd_per_mtok == 0 and self.output_usd_per_mtok == 0
+
+    def cost_usd(self, input_tokens: int, output_tokens: int,
+                 cache_write_tokens: int = 0, cache_read_tokens: int = 0) -> float:
+        """Cache writes are billed at 1.25x and cache reads at 0.1x the input price."""
+        inp = input_tokens + 1.25 * cache_write_tokens + 0.1 * cache_read_tokens
+        return (inp * self.input_usd_per_mtok + output_tokens * self.output_usd_per_mtok) / 1e6
 
 
 class SamplingSpec(Frozen):
@@ -273,6 +289,9 @@ class RunRecord(Frozen):
     started_at: datetime
     finished_at: datetime
     model_response_ids: tuple[str, ...] = ()
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    cost_usd: float = Field(default=0.0, ge=0.0, description="Cost of this run's model calls")
 
     @model_validator(mode="after")
     def _consistency(self) -> "RunRecord":
