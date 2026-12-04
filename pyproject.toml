@@ -1,0 +1,13 @@
+[project]
+name = "actgrid"
+version = "0.1.0"
+description = "Adversarial Subspace Cartographer: research engine"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
