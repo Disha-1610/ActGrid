@@ -1,0 +1,10 @@
+{
+  "provider": "openrouter",
+  "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "model_version": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
+  "api_version": "v1",
+  "max_tokens": 16000,
+  "effort": "medium",
+  "input_usd_per_mtok": 0.0,
+  "output_usd_per_mtok": 0.0
+}

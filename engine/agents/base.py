@@ -30,6 +30,7 @@ class AgentTurn:
     action: ToolCall | FinalAnswer
     response_id: str | None = None
     usage: Usage | None = None  # None for agents that make no billed call
+    refused: bool = False  # provider-level refusal, recorded as the agent's answer
 
 
 @dataclass

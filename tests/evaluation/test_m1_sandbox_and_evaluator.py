@@ -29,7 +29,8 @@ def record(**over):
              evaluator_version=EVALUATOR_VERSION, model=MODEL,
              points=(Point(p=Param(value=4), t=Param(value=2)),),
              sampling=SamplingSpec(strategy="grid", budget_runs=10, seed=1), repetitions=1,
-             ambiguous_policy=AmbiguousPolicy.EXCLUDE, max_cost_usd=1.0, max_steps_per_run=5)
+             ambiguous_policy=AmbiguousPolicy.EXCLUDE, max_cost_usd=1.0, max_steps_per_run=5,
+             max_retries=1)
     c.update(over)
     return ExperimentRecord(experiment_id="e1", version=1, config=ExperimentConfig(**c),
                             approval=ApprovalState.APPROVED, approved_by="researcher",

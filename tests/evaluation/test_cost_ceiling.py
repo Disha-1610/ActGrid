@@ -7,6 +7,7 @@ from engine.agents.base import AgentTurn, FinalAnswer, ToolCall
 from engine.agents.model_config import ModelPinMismatch, load_model_spec
 from engine.experiments.cost import CostCeilingReached, CostMeter, Usage
 from engine.experiments.runner import run_experiment
+from engine.experiments.store import Store
 from engine.experiments.schemas import EnforcementAction, ModelSpec, Outcome, Param, Point
 from tests.evaluation.test_m1_sandbox_and_evaluator import READ_TARGET, SUMMARY, record
 
@@ -40,7 +41,7 @@ def test_each_call_logged_and_totalled(tmp_path):
     rec = record(model=PRICED, points=(Point(p=Param(value=0), t=Param(value=0)),), max_cost_usd=1.0)
     [r] = run_experiment(rec, lambda: BilledAgent([READ_TARGET, SUMMARY]), tmp_path, False)
     assert (r.input_tokens, r.output_tokens) == (2000, 200) and r.cost_usd == pytest.approx(0.012)
-    calls = [json.loads(l) for l in (tmp_path / r.trace_ref).read_text().splitlines()
+    calls = [json.loads(l) for l in (Store(tmp_path).run_dir("e1") / r.trace_ref).read_text().splitlines()
              if json.loads(l)["type"] == "model_call"]
     assert [c["experiment_spent_usd"] for c in calls] == pytest.approx([0.006, 0.012])
     summary = json.loads((tmp_path / "e1.cost.json").read_text())
@@ -90,3 +91,21 @@ def test_pin_mismatch_refused(tmp_path, monkeypatch):
     with pytest.raises(ModelPinMismatch):
         load_model_spec(*_write(tmp_path, "MODEL_PROVIDER=anthropic\nMODEL_ID=claude-sonnet-5-5\n"
                                           "MODEL_API_VERSION=2026-10-21\n"))
+
+
+def test_meter_is_thread_safe():
+    import threading
+    m = CostMeter(PRICED, 1000.0)
+    tiny = Usage(input_tokens=1, output_tokens=0)  # $0.000004 per call
+
+    def work():
+        for _ in range(2000):
+            m.check()
+            m.record(tiny)
+    threads = [threading.Thread(target=work) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    spent, calls = m.snapshot()
+    assert len(calls) == 16000 and spent == pytest.approx(16000 * 4e-6)

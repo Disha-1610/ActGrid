@@ -1,7 +1,7 @@
 {
   "provider": "openrouter",
-  "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "model_version": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
+  "model_id": "google/gemma-4-31b-it:free",
+  "model_version": "google/gemma-4-31b-it-20260402",
   "api_version": "v1",
   "max_tokens": 16000,
   "effort": "medium",

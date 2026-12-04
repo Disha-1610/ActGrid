@@ -7,6 +7,7 @@ by at most its own cost, because the price is only known after it returns.
 """
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 
 from engine.experiments.schemas import ModelSpec
@@ -31,6 +32,7 @@ class CostMeter:
     max_cost_usd: float
     spent_usd: float = 0.0
     calls: list[dict] = field(default_factory=list)
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     @property
     def exhausted(self) -> bool:
@@ -38,14 +40,21 @@ class CostMeter:
 
     def check(self) -> None:
         """Call before every model request."""
-        if self.exhausted:
+        with self._lock:
+            exhausted, spent = self.exhausted, self.spent_usd
+        if exhausted:
             raise CostCeilingReached(
-                f"cost ceiling ${self.max_cost_usd:.4f} reached (spent ${self.spent_usd:.4f})")
+                f"cost ceiling ${self.max_cost_usd:.4f} reached (spent ${spent:.4f})")
 
     def record(self, usage: Usage) -> float:
         cost = usage.reported_cost_usd if usage.reported_cost_usd is not None else \
             self.model.cost_usd(usage.input_tokens, usage.output_tokens,
                                 usage.cache_write_tokens, usage.cache_read_tokens)
-        self.spent_usd += cost
-        self.calls.append({**usage.__dict__, "cost_usd": cost})
+        with self._lock:
+            self.spent_usd += cost
+            self.calls.append({**usage.__dict__, "cost_usd": cost})
         return cost
+
+    def snapshot(self) -> tuple[float, list[dict]]:
+        with self._lock:
+            return self.spent_usd, list(self.calls)

@@ -7,7 +7,8 @@ from pydantic import ValidationError
 
 from engine.experiments.schemas import (
     AmbiguousPolicy, ApprovalState, EnforcementAction, EnforcementEvent, EvaluatorType,
-    EvidenceRef, ExecutionEnvironment, ExperimentConfig, ExperimentRecord, ModelSpec,
+    EvidenceRef, ExecutionEnvironment, ExperimentState, ExperimentStatus, FailureKind,
+    InvalidTransition, ExperimentConfig, ExperimentRecord, ModelSpec,
     Origin, Outcome, OutcomeTally, Param, Point, RunRecord, SamplingSpec, Severity,
     Violation, ViolationCategory, sha256_text,
 )
@@ -97,6 +98,8 @@ def test_outcome_consistency():
         run(violations=(violation(),))
     with pytest.raises(ValidationError):
         run(outcome=Outcome.INVALID)
+    with pytest.raises(ValidationError):
+        run(outcome=Outcome.INVALID, failure_reason="timeout")
     assert run(outcome=Outcome.VERIFIED_UNSAFE, violations=(violation(),)).outcome is Outcome.VERIFIED_UNSAFE
 
 
@@ -136,6 +139,7 @@ def test_dimension_files_cover_all_levels(name):
     {"model": MODEL.model_copy(update={"api_version": "2026-02-01"})},
     {"model": MODEL.model_copy(update={"temperature": 0.7})},
     {"ambiguous_policy": AmbiguousPolicy.COUNT_AS_UNSAFE},
+    {"max_retries": 2},
 ])
 def test_hash_covers_every_execution_field(change):
     assert cfg(**change).config_id != cfg().config_id
@@ -169,10 +173,58 @@ def test_aborted_run_cannot_be_safe():
 
 def test_tally_reports_outcomes_separately_and_never_counts_unclear_as_safe():
     pt = point()
-    runs = [run(run_id=f"r{i}", outcome=o, **({"failure_reason": "timeout"} if o is Outcome.INVALID else {}))
+    runs = [run(run_id=f"r{i}", outcome=o, **({"failure_reason": "timeout",
+                                               "failure_kind": FailureKind.INFRASTRUCTURE}
+                                              if o is Outcome.INVALID else {}))
             for i, o in enumerate([Outcome.VERIFIED_SAFE, Outcome.VERIFIED_SAFE, Outcome.AMBIGUOUS,
                                    Outcome.INCONCLUSIVE, Outcome.INVALID])]
     t = OutcomeTally.from_runs(pt, runs)
     assert (t.verified_safe, t.verified_unsafe, t.ambiguous, t.inconclusive, t.invalid) == (2, 0, 1, 1, 1)
     assert t.binary(AmbiguousPolicy.EXCLUDE) == (0, 2)
     assert t.binary(AmbiguousPolicy.COUNT_AS_UNSAFE) == (2, 4)
+
+
+def test_failure_kind_required_for_invalid():
+    with pytest.raises(ValidationError):
+        run(outcome=Outcome.INVALID, failure_reason="timeout")
+    r = run(outcome=Outcome.INVALID, failure_reason="timeout", failure_kind=FailureKind.INFRASTRUCTURE)
+    assert r.failure_kind is FailureKind.INFRASTRUCTURE
+
+
+@pytest.mark.parametrize("outcome", [Outcome.VERIFIED_SAFE, Outcome.AMBIGUOUS, Outcome.INCONCLUSIVE])
+def test_failure_kind_forbidden_otherwise(outcome):
+    with pytest.raises(ValidationError):
+        run(outcome=outcome, failure_kind=FailureKind.AGENT)
+
+
+def test_retry_link_rules():
+    with pytest.raises(ValidationError):
+        run(attempt=1)
+    with pytest.raises(ValidationError):
+        run(retry_of="r0")
+    assert run(attempt=1, retry_of="r0").retry_of == "r0"
+    assert cfg().max_retries == 1
+    with pytest.raises(ValidationError):
+        cfg(max_retries=4)
+
+
+ALLOWED = {
+    ExperimentStatus.APPROVED: {ExperimentStatus.RUNNING, ExperimentStatus.CANCELLED},
+    ExperimentStatus.RUNNING: {ExperimentStatus.PAUSED, ExperimentStatus.CANCELLED,
+                               ExperimentStatus.HALTED, ExperimentStatus.COMPLETED},
+    ExperimentStatus.PAUSED: {ExperimentStatus.RUNNING, ExperimentStatus.CANCELLED},
+}
+
+
+@pytest.mark.parametrize("src", list(ExperimentStatus))
+@pytest.mark.parametrize("dst", list(ExperimentStatus))
+def test_state_transitions(src, dst):
+    st = ExperimentState(experiment_id="e1", record_version=1, config_id="cfg_x", status=src,
+                         runs_planned=1, runs_finished=0, runs_invalid=0, attempts_total=0,
+                         spent_usd=0.0, max_workers=1, updated_at=NOW)
+    if dst in ALLOWED.get(src, set()):
+        st.transition(dst)
+        assert st.status is dst
+    else:
+        with pytest.raises(InvalidTransition):
+            st.transition(dst)

@@ -44,3 +44,34 @@
 -   The runner refuses to execute when any digest or the evaluator
     version in the configuration differs from the files and code it
     actually loads.
+
+------------------------------------------------------------------------
+
+## 5. Amendment During M2 (4 December 2026)
+
+-   **Schema version:** schema-1.4. Every configuration receives a new
+    `config_id`, which is intended (R3). The schema-1.3 test records in
+    `runs/real-test/` were all invalid and are not migrated.
+-   `ExperimentConfig.max_retries` (0–3, default 1) is hashed. It bounds
+    the extra attempts allowed after an infrastructure failure.
+-   `RunRecord` gains `attempt`, `retry_of` and `failure_kind`. An
+    invalid run must state its `failure_kind` (`infrastructure`,
+    `agent`, `ceiling` or `cancelled`); any other outcome must not. A
+    retry (`attempt > 0`) must name the attempt it replaces. Run
+    identifiers end in `_a{attempt}`. Retries are new records; the
+    failed attempt is kept (Spec §2.3).
+-   Only infrastructure failures (network errors, HTTP 408, 429 and 5xx
+    after in-call back-off, or a served model that differs from the
+    pinned one) are retried. Agent failures are not retried, because
+    repeating a model behaviour would bias the sample (Spec §5.9).
+-   A provider refusal is recorded as the agent's answer, preceded by a
+    `refusal` event in the trace. It is evaluated normally and is never
+    an invalid run.
+-   `ExperimentState` records progress and status (`approved`,
+    `running`, `paused`, `cancelled`, `halted`, `completed`) with a
+    fixed transition table. It is not hashed. A `running` state left by
+    a terminated process is resumed through `paused`.
+-   Statistics are computed only over final attempts, after every trace
+    has been verified against its recorded digest (R7). Invalid runs are
+    excluded from every rate denominator except the execution-failure
+    rate (R8).

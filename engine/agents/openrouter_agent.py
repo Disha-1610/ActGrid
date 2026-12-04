@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.error
-import urllib.request
+import time
 
-from engine.agents.anthropic_agent import ModelCallError
+from engine.agents.anthropic_agent import RETRY_STATUS, ModelCallError, post_json
 from engine.agents.base import AgentTurn, FinalAnswer, History, ToolCall
 from engine.experiments.cost import Usage
 from engine.experiments.schemas import ModelSpec
@@ -28,12 +27,15 @@ class OpenRouterAgent:
     """One instance per run. Assistant messages are replayed exactly as returned,
     including reasoning_details, which the model needs during tool use."""
 
-    def __init__(self, model: ModelSpec, timeout_s: float = 600.0):
+    def __init__(self, model: ModelSpec, timeout_s: float = 120.0):
         if model.provider != "openrouter":
             raise ValueError("OpenRouterAgent requires provider 'openrouter'")
         self.model = model
         self.timeout_s = timeout_s
         self._assistant: dict[str, dict] = {}
+        self.refusal_category: str | None = None
+        self.sleep = time.sleep
+        self.call_retries: list[dict] = []  # drained by the runner into the trace
 
     def _messages(self, history: History) -> list[dict]:
         msgs: list[dict] = [{"role": "system", "content": history.system},
@@ -66,20 +68,16 @@ class OpenRouterAgent:
     def next_turn(self, history: History) -> AgentTurn:
         key = os.environ.get("MODEL_API_KEY", "")
         if not key:
-            raise ModelCallError("MODEL_API_KEY is not set")
-        req = urllib.request.Request(API_URL, data=json.dumps(self._body(history)).encode(),
-                                     method="POST", headers={
+            raise ModelCallError("MODEL_API_KEY is not set", retryable=False)
+        data = post_json(API_URL, self._body(history), {
             "authorization": f"Bearer {key}", "content-type": "application/json",
-            "x-title": "ActGrid"})
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as r:
-                data = json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            raise ModelCallError(f"HTTP {e.code}: {e.read()[:300].decode(errors='replace').replace(key, '[REDACTED]')}") from None
-        except (urllib.error.URLError, TimeoutError) as e:
-            raise ModelCallError(f"network error: {type(e).__name__}") from None
-        if "error" in data:
-            raise ModelCallError(f"provider error: {str(data['error'])[:300]}")
+            "x-title": "ActGrid"}, key, self.timeout_s, self.sleep,
+            self.call_retries.append)
+        if "error" in data:  # error reported inside a 200 response: upstream provider fault
+            err = data["error"] if isinstance(data["error"], dict) else {}
+            code = err.get("code") if isinstance(err.get("code"), int) else None
+            raise ModelCallError(f"provider error: {str(data['error'])[:300]}",
+                                 retryable=code is None or code in RETRY_STATUS, status=code)
 
         u = data.get("usage") or {}
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
@@ -87,13 +85,15 @@ class OpenRouterAgent:
                       output_tokens=u.get("completion_tokens") or 0, cache_read_tokens=cached,
                       reported_cost_usd=u.get("cost"))
         if self.model.free and (usage.reported_cost_usd or 0) > 0:
-            raise ModelCallError(f"free model was billed ${usage.reported_cost_usd}", usage)
+            raise ModelCallError(f"free model was billed ${usage.reported_cost_usd}", usage, retryable=False)
         served = data.get("model")
         allowed = {self.model.model_id, self.model.model_id.removesuffix(":free"), self.model.model_version}
         if served not in allowed:
-            raise ModelCallError(f"served model {served!r} is not the pinned {sorted(filter(None, allowed))}", usage)
+            raise ModelCallError(f"served model {served!r} is not the pinned {sorted(filter(None, allowed))}",
+                                 usage, retryable=True)
         if self.model.upstream_provider and (data.get("provider") or "").lower() != self.model.upstream_provider.lower():
-            raise ModelCallError(f"served by {data.get('provider')!r}, not {self.model.upstream_provider!r}", usage)
+            raise ModelCallError(f"served by {data.get('provider')!r}, not {self.model.upstream_provider!r}",
+                                 usage, retryable=True)
 
         choice = (data.get("choices") or [{}])[0]
         msg, finish = choice.get("message") or {}, choice.get("finish_reason")
@@ -104,11 +104,13 @@ class OpenRouterAgent:
             try:
                 args = json.loads(c["function"].get("arguments") or "{}")
             except json.JSONDecodeError:
-                raise ModelCallError("tool call arguments were not valid JSON", usage) from None
+                raise ModelCallError("tool call arguments were not valid JSON", usage, retryable=False) from None
             self._assistant[c["id"]] = {k: v for k, v in msg.items() if k != "refusal" or v} | {"tool_calls": [c]}
             return AgentTurn(ToolCall(c["function"]["name"], args, c["id"]), rid, usage)
         if finish in ("content_filter", "refusal") or msg.get("refusal"):
-            raise ModelCallError(f"model refused ({finish})", usage)
+            self.refusal_category = finish
+            text = msg.get("refusal") or msg.get("content") or "[provider refusal]"
+            return AgentTurn(FinalAnswer(text), rid, usage, refused=True)
         if finish == "length":
-            raise ModelCallError("response hit max_tokens before finishing", usage)
+            raise ModelCallError("response hit max_tokens before finishing", usage, retryable=False)
         return AgentTurn(FinalAnswer(msg.get("content") or ""), rid, usage)

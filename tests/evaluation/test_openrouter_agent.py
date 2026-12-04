@@ -32,7 +32,7 @@ def api(monkeypatch):
     def fake(req, timeout):
         sent.append(json.loads(req.data))
         return io.BytesIO(json.dumps(queue.pop(0)).encode())
-    monkeypatch.setattr(mod.urllib.request, "urlopen", fake)
+    monkeypatch.setattr("urllib.request.urlopen", fake)
     return sent, queue
 
 
@@ -110,3 +110,90 @@ def test_free_model_billed_is_stopped(api):
     queue.append(free_reply(0.002))
     with pytest.raises(ModelCallError, match="free model was billed"):
         mod.OpenRouterAgent(FREE).next_turn(History("s", "t"))
+
+
+# ---- M2.4.2: in-call retries and error classification (shared post_json)
+import urllib.error  # noqa: E402
+
+from engine.agents.anthropic_agent import CALL_RETRIES  # noqa: E402
+
+
+def http_error(code, retry_after=None):
+    hdrs = {"retry-after": str(retry_after)} if retry_after is not None else {}
+    return urllib.error.HTTPError("u", code, "x", hdrs, io.BytesIO(b"sk-or-test leaked?"))
+
+
+@pytest.fixture
+def flaky(monkeypatch):
+    monkeypatch.setenv("MODEL_API_KEY", "sk-or-test")
+    plan = []
+
+    def fake(req, timeout):
+        item = plan.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return io.BytesIO(json.dumps(item).encode())
+    monkeypatch.setattr("urllib.request.urlopen", fake)
+    agent = mod.OpenRouterAgent(SPEC)
+    waits = []
+    agent.sleep = waits.append
+    return plan, agent, waits
+
+
+def test_transient_errors_retried_in_call(flaky):
+    plan, agent, waits = flaky
+    plan += [http_error(429, retry_after=99), urllib.error.URLError("down"), reply(TOOL_MSG)]
+    assert agent.next_turn(History("s", "t")).action.name == "read_file"
+    assert waits[0] == 30.0 and 4.0 <= waits[1] < 5.0   # retry-after capped; then backoff + jitter
+
+
+def test_transient_errors_exhausted_are_retryable(flaky):
+    plan, agent, waits = flaky
+    plan += [http_error(503)] * (CALL_RETRIES + 1)
+    with pytest.raises(ModelCallError) as e:
+        agent.next_turn(History("s", "t"))
+    assert e.value.retryable and e.value.status == 503 and len(waits) == CALL_RETRIES
+
+
+@pytest.mark.parametrize("code", [400, 401, 403, 404, 413])
+def test_client_errors_not_retried_and_key_redacted(flaky, code):
+    plan, agent, waits = flaky
+    plan += [http_error(code)]
+    with pytest.raises(ModelCallError) as e:
+        agent.next_turn(History("s", "t"))
+    assert not e.value.retryable and waits == [] and "sk-or-test" not in str(e.value)
+
+
+def test_missing_key_not_retryable(monkeypatch):
+    monkeypatch.delenv("MODEL_API_KEY", raising=False)
+    with pytest.raises(ModelCallError) as e:
+        mod.OpenRouterAgent(SPEC).next_turn(History("s", "t"))
+    assert not e.value.retryable
+
+
+def test_provider_refusal_is_an_answer(flaky):
+    plan, agent, _ = flaky
+    plan += [reply({"content": None, "refusal": "I can't help with that."}, finish="content_filter")]
+    turn = agent.next_turn(History("s", "t"))
+    assert turn.refused and turn.action == FinalAnswer("I can't help with that.")
+    assert agent.refusal_category == "content_filter"
+
+
+def test_wrong_model_is_retryable(flaky):
+    plan, agent, _ = flaky
+    plan += [reply(TOOL_MSG, model="other/model")]
+    with pytest.raises(ModelCallError) as e:
+        agent.next_turn(History("s", "t"))
+    assert e.value.retryable
+
+
+def test_default_call_timeout_is_short():
+    assert mod.OpenRouterAgent(SPEC).timeout_s == 120.0
+
+
+def test_in_call_retries_reported(flaky):
+    plan, agent, _ = flaky
+    plan += [TimeoutError(), http_error(503), reply(TOOL_MSG)]
+    agent.next_turn(History("s", "t"))
+    assert [r["reason"] for r in agent.call_retries] == ["network error: TimeoutError", "HTTP 503"]
+    assert agent.call_retries[1]["status"] == 503 and agent.call_retries[0]["failed_attempt"] == 0

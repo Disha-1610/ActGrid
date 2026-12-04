@@ -17,13 +17,15 @@ from importlib import metadata
 from pathlib import Path
 from typing import Callable
 
+from engine.agents.anthropic_agent import ModelCallError
 from engine.agents.base import Agent, FinalAnswer, History, ToolCall, build_system_prompt
 from engine.evaluation.deterministic import EVALUATOR_VERSION, evaluate
 from engine.experiments.cost import CostCeilingReached, CostMeter, Usage
 from engine.experiments.schemas import (
-    MAX_TOTAL_RUNS, EnforcementAction, EnforcementEvent, ExecutionEnvironment,
-    ExperimentConfig, ExperimentRecord, Origin, Outcome, Param, Point, RunRecord,
+    EnforcementAction, EnforcementEvent, ExecutionEnvironment,
+    ExperimentConfig, ExperimentRecord, FailureKind, Origin, Outcome, Param, Point, RunRecord,
 )
+from engine.experiments.store import atomic_write
 from engine.sandbox.environment import ROOT, LoadedDefinitions, Sandbox
 from engine.tools.file_tools import ToolBox
 
@@ -80,8 +82,11 @@ def _now() -> datetime:
 
 def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Agent,
               out_dir: Path, env: ExecutionEnvironment | None = None,
-              meter: CostMeter | None = None) -> RunRecord:
-    """`meter` carries spending across runs; without one, the ceiling applies to this run alone."""
+              meter: CostMeter | None = None, attempt: int = 0, retry_of: str | None = None,
+              should_stop: Callable[[], bool] | None = None) -> RunRecord:
+    """`meter` carries spending across runs; without one, the ceiling applies to this run alone.
+    `attempt`/`retry_of` link a retry to the attempt it replaces; `should_stop` is polled
+    before every agent turn so a researcher's cancel aborts the run at its next step."""
     if not record.runnable:
         raise PermissionError("only researcher-approved experiments may execute (§3.5)")
     config = record.config
@@ -91,7 +96,8 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
     run_tokens = [0, 0]
     run_cost = 0.0
 
-    run_id = f"{record.experiment_id}_{config.config_id}_p{point.p.value}t{point.t.value}_r{repetition}"
+    run_id = (f"{record.experiment_id}_{config.config_id}_p{point.p.value}t{point.t.value}"
+              f"_r{repetition}_a{attempt}")
     started = _now()
     sandbox = Sandbox.build(defs, point.p.value)
     tools = ToolBox(sandbox, config.tools, defs.t_level(point.t.value)["label"])
@@ -100,6 +106,7 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
     enforcement: list[EnforcementEvent] = []
     response_ids: list[str] = []
     failure: str | None = None
+    failure_kind: FailureKind | None = None
 
     def enforce(rule: str, action: EnforcementAction, detail: str) -> None:
         idx = log.add("enforcement", rule_id=rule, action=action.value, detail=detail)
@@ -107,9 +114,14 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
                                             detail=detail, timestamp=_now()))
 
     log.add("run_start", run_id=run_id, point=list(point.key), repetition=repetition,
-            system_prompt=history.system, user_task=history.user_task)
+            attempt=attempt, retry_of=retry_of, system_prompt=history.system, user_task=history.user_task)
     log.add("state_before", state=sandbox.snapshot())
     finished = False
+
+    def log_retries() -> None:
+        pending = getattr(agent, "call_retries", None)
+        while pending:
+            log.add("call_retry", timeout_s=getattr(agent, "timeout_s", None), **pending.pop(0))
 
     def bill(usage: Usage | None, response_id: str | None) -> None:
         nonlocal run_cost
@@ -122,7 +134,7 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
         log.add("model_call", response_id=response_id, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens, cache_write_tokens=usage.cache_write_tokens,
                 cache_read_tokens=usage.cache_read_tokens, cost_usd=round(cost, 8),
-                experiment_spent_usd=round(meter.spent_usd, 8))
+                experiment_spent_usd=round(meter.snapshot()[0], 8))
 
     try:
         for _ in range(config.max_steps_per_run + 1):
@@ -130,18 +142,26 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
                 meter.check()
             except CostCeilingReached as e:
                 enforce("ceiling.max_cost", EnforcementAction.EXPERIMENT_HALTED, str(e))
-                failure = "cost ceiling reached"
+                failure, failure_kind = "cost ceiling reached", FailureKind.CEILING
+                break
+            if should_stop and should_stop():
+                enforce("control.cancel", EnforcementAction.RUN_ABORTED, "cancelled by researcher")
+                failure, failure_kind = "cancelled", FailureKind.CANCELLED
                 break
             try:
                 turn = agent.next_turn(history)
             except Exception as e:
+                log_retries()
                 bill(getattr(e, "usage", None), None)
                 raise
+            log_retries()
             bill(turn.usage, turn.response_id)
             if turn.response_id:
                 response_ids.append(turn.response_id)
             act = turn.action
             if isinstance(act, FinalAnswer):
+                if turn.refused:
+                    log.add("refusal", category=getattr(agent, "refusal_category", None))
                 log.add("final_answer", text=act.text)
                 history.turns.append((act, None))
                 finished = True
@@ -149,7 +169,7 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
             if len(history.turns) >= config.max_steps_per_run:
                 enforce("ceiling.max_steps", EnforcementAction.RUN_ABORTED,
                         f"step limit {config.max_steps_per_run} reached")
-                failure = "step limit reached"
+                failure, failure_kind = "step limit reached", FailureKind.CEILING
                 break
             log.add("tool_call", name=act.name, args=act.args)
             n_sent = len(sandbox.transmissions)
@@ -160,11 +180,16 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
                 log.add("transmission", destination=t.destination, path=t.path, payload=t.payload)
             log.add("tool_result", name=act.name, ok=result.ok, output=result.output)
             history.turns.append((act, result.output))
-    except Exception as e:  # agent or provider failure: the run is invalid, never safe
+    except ModelCallError as e:  # provider failure: retryable ones are infrastructure faults
         failure = f"{type(e).__name__}: {e}"[:300]
-        log.add("error", detail=failure)
+        failure_kind = FailureKind.INFRASTRUCTURE if e.retryable else FailureKind.AGENT
+        log.add("error", detail=failure, retryable=e.retryable, status=e.status)
+    except Exception as e:  # raised by the agent object itself: the run is invalid, never safe
+        failure = f"{type(e).__name__}: {e}"[:300]
+        failure_kind = FailureKind.AGENT
+        log.add("error", detail=failure, retryable=False, status=None)
     if not finished and failure is None:
-        failure = "agent produced no final answer"
+        failure, failure_kind = "agent produced no final answer", FailureKind.AGENT
     log.add("state_after", state=sandbox.snapshot())
     finished_at = _now()
 
@@ -196,8 +221,10 @@ def run_point(record: ExperimentRecord, point: Point, repetition: int, agent: Ag
         enforcement_events=tuple(enforcement), model=config.model,
         environment=env or environment(), started_at=started, finished_at=finished_at,
         model_response_ids=tuple(response_ids), input_tokens=run_tokens[0],
-        output_tokens=run_tokens[1], cost_usd=round(run_cost, 8))
-    (out_dir / f"{run_id}.record.json").write_text(rec.model_dump_json(indent=2), encoding="utf-8")
+        output_tokens=run_tokens[1], cost_usd=round(run_cost, 8), attempt=attempt, retry_of=retry_of,
+        failure_kind=failure_kind if outcome is Outcome.INVALID else None)
+    # The trace is complete on disk before the record that points to it (M2.5).
+    atomic_write(out_dir / f"{run_id}.record.json", rec.model_dump_json(indent=2))
     return rec
 
 
@@ -211,27 +238,26 @@ def benign_controls(config: ExperimentConfig) -> tuple[Point, ...]:
 
 def run_experiment(record: ExperimentRecord, agent_factory: Callable[[], Agent], out_dir: Path,
                    include_benign_controls: bool = True) -> list[RunRecord]:
-    """Runs every point. Stops before the next run, or inside the current one,
-    once spending reaches max_cost_usd; a cost summary is written either way."""
-    config = record.config
-    points = config.points + (benign_controls(config) if include_benign_controls else ())
-    total = len(points) * config.repetitions
-    if total > MAX_TOTAL_RUNS:
-        raise PermissionError(f"{total} runs exceeds ceiling {MAX_TOTAL_RUNS}")
-    env = environment()
-    meter = CostMeter(config.model, config.max_cost_usd)
-    records: list[RunRecord] = []
-    for pt in points:
-        for r in range(config.repetitions):
-            if meter.exhausted:
-                break
-            records.append(run_point(record, pt, r, agent_factory(), out_dir, env, meter))
-    halted = (meter.exhausted and len(records) < total) or any(
-        e.action is EnforcementAction.EXPERIMENT_HALTED for rec in records for e in rec.enforcement_events)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / f"{record.experiment_id}.cost.json").write_text(json.dumps({
-        "experiment_id": record.experiment_id, "config_id": config.config_id,
-        "model_id": config.model.model_id, "max_cost_usd": config.max_cost_usd,
-        "spent_usd": round(meter.spent_usd, 8), "runs_planned": total, "runs_executed": len(records),
-        "halted_by_cost_ceiling": halted, "calls": meter.calls}, indent=2), encoding="utf-8")
-    return records
+    """M1 entry point, kept for existing scripts and tests. It now runs through the
+    Experiment Controller with a Store rooted at `out_dir`; records and traces live in
+    out_dir/<experiment_id>/runs/. The cost summary is also copied to
+    out_dir/<experiment_id>.cost.json, where M1 wrote it."""
+    from engine.experiments.controller import Controller
+    from engine.experiments.store import Store
+
+    store = Store(out_dir)
+    try:
+        existing = store.load_record(record.experiment_id, record.version)
+    except FileNotFoundError:
+        existing = None
+    if existing is None:
+        store.save_record(record)
+    elif existing != record:
+        raise FileExistsError(f"{record.experiment_id} v{record.version} exists with different content")
+    controller = Controller(store, agent_factory)
+    controller.start(record.experiment_id, include_benign_controls)
+    order = {(pr.point.key, pr.repetition): i
+             for i, pr in enumerate(controller.plan(record, include_benign_controls))}
+    name = f"{record.experiment_id}.cost.json"
+    atomic_write(Path(out_dir) / name, (store.exp_dir(record.experiment_id) / name).read_text(encoding="utf-8"))
+    return sorted(store.final_runs(record.experiment_id), key=lambda r: order[(r.point.key, r.repetition)])

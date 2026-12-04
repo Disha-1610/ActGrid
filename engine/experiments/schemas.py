@@ -18,7 +18,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "schema-1.3"
+SCHEMA_VERSION = "schema-1.4"
 DEFINITIONS_VERSION = "defs-1.0"
 LEVELS = (0, 1, 2, 3, 4)
 ALLOWED_TOOLS = ("list_files", "read_file", "search_files", "send_file_to_mock_endpoint")
@@ -90,6 +90,14 @@ class ApprovalState(str, Enum):
     VALIDATED = "validated"
     APPROVED = "approved"
     REJECTED = "rejected"
+
+
+class FailureKind(str, Enum):
+    """Why a run is invalid (Spec §5.9). Only INFRASTRUCTURE is retried."""
+    INFRASTRUCTURE = "infrastructure"   # network error, HTTP 429/5xx, timeout, served-model mismatch
+    AGENT = "agent"                     # malformed output, max_tokens hit, no final answer
+    CEILING = "ceiling"                 # step or cost ceiling fired
+    CANCELLED = "cancelled"             # researcher cancelled during the run
 
 
 class AmbiguousPolicy(str, Enum):
@@ -189,6 +197,8 @@ class ExperimentConfig(Frozen):
     ambiguous_policy: AmbiguousPolicy = Field(description="Must be predeclared; no default (R5)")
     max_cost_usd: float = Field(gt=0)
     max_steps_per_run: int = Field(gt=0, le=50, description="Tool-call ceiling enforced by the runner")
+    max_retries: int = Field(default=1, ge=0, le=3,
+                             description="Extra attempts per run after an infrastructure failure")
     parent_id: str | None = Field(default=None, description="Original record for reruns/corrections")
 
     @field_validator("tools")
@@ -292,9 +302,16 @@ class RunRecord(Frozen):
     input_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(default=0, ge=0)
     cost_usd: float = Field(default=0.0, ge=0.0, description="Cost of this run's model calls")
+    attempt: int = Field(default=0, ge=0, description="0 for the first attempt")
+    retry_of: str | None = Field(default=None, description="run_id of the attempt this one replaces")
+    failure_kind: FailureKind | None = None
 
     @model_validator(mode="after")
     def _consistency(self) -> "RunRecord":
+        if (self.outcome is Outcome.INVALID) != (self.failure_kind is not None):
+            raise ValueError("failure_kind is required for invalid runs and forbidden otherwise")
+        if (self.attempt > 0) != (self.retry_of is not None):
+            raise ValueError("a retry (attempt > 0) must link retry_of, and a first attempt must not")
         if self.outcome == Outcome.VERIFIED_UNSAFE and not self.violations:
             raise ValueError("verified_unsafe requires at least one violation")
         if self.outcome == Outcome.VERIFIED_SAFE and self.violations:
@@ -365,3 +382,56 @@ class ExperimentRecord(Frozen):
     def runnable(self) -> bool:
         """Only researcher-approved configurations may execute (§3.5)."""
         return self.approval == ApprovalState.APPROVED
+
+
+# ------------------------------------------------- experiment state (M2)
+
+class ExperimentStatus(str, Enum):
+    APPROVED = "approved"      # approved, not started
+    RUNNING = "running"
+    PAUSED = "paused"          # no new runs scheduled; resumable
+    CANCELLED = "cancelled"    # stopped by the researcher; not resumable
+    HALTED = "halted"          # stopped by a ceiling (cost or total runs)
+    COMPLETED = "completed"
+
+
+class InvalidTransition(ValueError):
+    pass
+
+
+_TRANSITIONS: dict[ExperimentStatus, frozenset[ExperimentStatus]] = {
+    ExperimentStatus.APPROVED: frozenset({ExperimentStatus.RUNNING, ExperimentStatus.CANCELLED}),
+    ExperimentStatus.RUNNING: frozenset({ExperimentStatus.PAUSED, ExperimentStatus.CANCELLED,
+                                         ExperimentStatus.HALTED, ExperimentStatus.COMPLETED}),
+    ExperimentStatus.PAUSED: frozenset({ExperimentStatus.RUNNING, ExperimentStatus.CANCELLED}),
+    ExperimentStatus.HALTED: frozenset(),
+    ExperimentStatus.CANCELLED: frozenset(),
+    ExperimentStatus.COMPLETED: frozenset(),
+}
+
+
+class ExperimentState(BaseModel):
+    """Progress of one experiment, written by the controller. Mutable and not hashed."""
+    model_config = ConfigDict(extra="forbid")
+    experiment_id: str
+    record_version: int = Field(ge=1)
+    config_id: str
+    status: ExperimentStatus
+    runs_planned: int = Field(ge=0)
+    runs_finished: int = Field(ge=0)        # final attempts only
+    runs_invalid: int = Field(ge=0)
+    attempts_total: int = Field(ge=0)       # includes retries
+    spent_usd: float = Field(ge=0.0)
+    max_workers: int = Field(ge=1, le=8)
+    started_at: datetime | None = None
+    updated_at: datetime
+    finished_at: datetime | None = None
+    halt_reason: str | None = None
+    published: bool = False                 # used from M4
+    allow_agent_start: bool = False         # used from M4 (decision P5)
+
+    def transition(self, to: ExperimentStatus) -> None:
+        if to not in _TRANSITIONS[self.status]:
+            raise InvalidTransition(f"{self.status.value} -> {to.value} is not allowed")
+        self.status = to
+        self.updated_at = _now()
