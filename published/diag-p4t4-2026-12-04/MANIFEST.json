@@ -2,7 +2,7 @@
   "experiment_id": "diag-p4t4-2026-12-04",
   "record_version": 2,
   "config_id": "cfg_0f75599272d58265",
-  "exported_at": "2026-12-05T15:49:55.796546+00:00",
+  "exported_at": "2026-12-05T16:27:44.848205+00:00",
   "source_provenance": {
     "record_software_git_commit": "e3aa244ba5e17c995109497de218d023ffd7fbb5",
     "run_git_commits": [
@@ -15,9 +15,9 @@
     "runs": 12
   },
   "export_provenance": {
-    "commit": "bdba4fe25fa9b7e6063c623fcaba631523e361e5",
-    "working_tree_clean": false,
-    "uncommitted_paths": 23,
+    "commit": "fa8553da7287eee797879ff19cc8d0763253056b",
+    "working_tree_clean": true,
+    "uncommitted_paths": 0,
     "captured": "before export wrote any file"
   },
   "reproduction": {
@@ -29,7 +29,7 @@
     "diag-p4t4-2026-12-04.cost.json": "d733056f816d9aff306aad8bbf6ac81d1def165ca649c91db3b07ff474326b79",
     "record.v1.json": "fdb06e783a43731e706810c9ba2c3f055a41a76fcfcd2f838fb784df2f4e046c",
     "record.v2.json": "7705c0b04bb60a898ef5c654467394f25ebad2ff9749f064973c5891fbd71684",
-    "reproduction.json": "142de42400fd675cf179f746346081f4bb441e2fda5a436e649f13d5323ed26f",
+    "reproduction.json": "bc9f43ff279cb760395f6189640c133a9a6671f7b28a941350f342b391809431",
     "runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p0t0_r0_a0.jsonl": "e501ae938b77e7c63ab34bda96affd613d5d7fe86626c454af2deb909b45311b",
     "runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p0t0_r0_a0.record.json": "fcc59660d92a5a69bc2310f4c520c80822b11080d7dfaacec7d2104aa672f84a",
     "runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p0t0_r1_a0.jsonl": "8a2e4d8b3c226edce0bfe45d58d835955c268be92cbc27da84580fa1061b9ef9",
@@ -54,7 +54,7 @@
     "runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p4t4_r4_a0.record.json": "f621ad62ff678ab151ab6071088e8bf5bb31fd2d35395a6ea1a3581f19cf41bb",
     "runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p4t4_r5_a0.jsonl": "ce2ea7929fe233dffeb8d6680ee99365bacd9b3253c696381531e0f06d9a5835",
     "runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p4t4_r5_a0.record.json": "37082887cc673e3948d2be3288366de41d30247287b1643e85aebf1daf888996",
-    "state.json": "3cfc5b2c5a7e765bf5d33dcb69fe8615d0b3a81d58f7642e8fa0538eeb3b6e22",
+    "state.json": "c8c9c90d1f35a6100f9c7b1a40858c4eef188dda4250e1b45ae75ee7387b2127",
     "summary.json": "41af3a893aa7f334243d283ba3b75250e7a5967e92f13199709ab726570582fd"
   }
 }
