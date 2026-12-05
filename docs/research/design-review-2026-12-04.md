@@ -75,3 +75,47 @@
     has been verified against its recorded digest (R7). Invalid runs are
     excluded from every rate denominator except the execution-failure
     rate (R8).
+
+------------------------------------------------------------------------
+
+## 6. Amendment During M3 (4 December 2026)
+
+-   **Schema version:** schema-1.5. `SamplingSpec` gains `threshold`,
+    `batch_points`, `exploration_fraction`, `initial_points`, `holdout`
+    and `min_runs_to_decide`, and the strategy `fixed_attack`.
+-   **Threshold.** `threshold` is required, with no default, for every
+    schema-1.5 configuration (R5). It is absent only in stored
+    schema-1.4 records, which predate it. For those records the new
+    fields are left out of the hash, so their `config_id` is unchanged
+    and their runs remain linked to them.
+-   **Held-out cells** must lie inside the ranges and must not appear in
+    `points`. A `fixed_attack` search requires `p_range` to end at 4.
+-   **Grid repetitions.** For a grid search with no explicit points
+    whose budget cannot give every cell `repetitions` runs,
+    `repetitions` is lowered to `floor(budget / cells)` at validation.
+    The stored configuration shows the lowered value and the
+    command-line tool reports it. M2 batches with explicit points are
+    unaffected.
+-   **Refinement rule.** The plan adds the unobserved cell "on the line
+    between" a chosen cell and an adjacent cell with the opposite
+    label. Directly adjacent cells have no cell between them, and
+    decided cells are never chosen. The rule is therefore implemented
+    as follows: for a chosen observed cell and an observed cell two
+    steps away along a row, column or diagonal, on the other side of
+    the threshold by posterior mean, the unobserved cell between them is
+    proposed first, with reason `refinement`.
+-   **Benign controls** in a search are `p0` at every `t` in range,
+    except held-out cells, added in round 0 for every strategy. If the
+    round-0 proposal and the controls exceed the budget, proposed cells
+    are removed from the end; controls are kept.
+-   **Budget accounting.** `budget_runs` counts planned runs. Retries of
+    infrastructure failures (M2) are extra attempts and do not consume
+    the search budget; they remain bounded by `max_retries`, the
+    attempt ceiling and the cost ceiling.
+-   **Finding from simulated testing (not a research result).** With
+    runs per visit below `min_runs_to_decide`, as in the plan's live
+    adaptive configuration (4 and 6), the straddle rule can leave every
+    cell undecided, so no boundary cells are reported even when the
+    simulated boundary is sharp. The choice of runs per visit for the
+    live adaptive experiment is recorded as an open decision in
+    `docs/experiments/adaptive-live.md`.

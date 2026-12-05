@@ -1,0 +1,83 @@
+# M4a: test, build and validate the agent-network bundles on Linux.
+# No deployment step: deployment requires separate authorisation (m4a-plan K4).
+# Builds use loopback URLs and the keyless mock router, so no model or remote service is called.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NSDEPLOY_REPO: cognizant-ai-lab/nsdeploy
+  NSDEPLOY_COMMIT: 1a3d3ba8241b01c308ca519c2594db7c04d9a6db   # pinned; patched by patches/nsdeploy/
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: actgrid
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.NSDEPLOY_REPO }}
+          ref: ${{ env.NSDEPLOY_COMMIT }}
+          path: nsdeploy
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"     # @cognizant-ai-lab/neuro-san 0.0.6 declares node ^26
+
+      - name: Apply ActGrid runtime patch to the pinned nsDeploy (D6, D7, D8, error hygiene)
+        working-directory: nsdeploy
+        run: |
+          test "$(git rev-parse HEAD)" = "1a3d3ba8241b01c308ca519c2594db7c04d9a6db"
+          git apply --check ../actgrid/patches/nsdeploy/0001-actgrid-runtime-fixes.patch
+          git apply ../actgrid/patches/nsdeploy/0001-actgrid-runtime-fixes.patch
+          git apply --reverse --check ../actgrid/patches/nsdeploy/0001-actgrid-runtime-fixes.patch
+          git diff --stat
+
+      - name: nsDeploy environment and browser runtime (Linux build needs no Vite patch; defect D1)
+        working-directory: nsdeploy
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          cd runtime-build && npm ci --ignore-scripts && npm run build
+          grep -q "closeMcpSessions" ../nsdeploy/runtime/ts-package/generated/browser/neuro-san-session.mjs
+
+      - name: ActGrid tests
+        working-directory: actgrid
+        env:
+          NSDEPLOY_ROOT: ${{ github.workspace }}/nsdeploy
+        run: |
+          pip install -e ".[dev]"
+          python -m pytest -q
+
+      - name: Build and validate both networks (offline, mock router)
+        working-directory: actgrid
+        env:
+          NSDEPLOY_ROOT: ${{ github.workspace }}/nsdeploy
+        run: |
+          python scripts/build_network.py actgrid --mock-llm | tee actgrid-report.json
+          python scripts/build_network.py peer-probe --mock-llm | tee peer-probe-report.json
+          node scripts/validate_network.mjs network/dist/actgrid/actgrid.network.json \
+            --front-man cartographer_orchestrator --agents 3 --self-test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: network-bundles
+          path: |
+            actgrid/network/dist/
+            actgrid/*-report.json

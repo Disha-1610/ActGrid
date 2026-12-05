@@ -111,44 +111,83 @@ class Controller:
 
     # --------------------------------------------------------- start
     def start(self, experiment_id: str, include_benign_controls: bool = True) -> ExperimentState:
-        store = self.store
-        record = store.load_record(experiment_id)
+        """Runs (or resumes) the whole M2 plan, then marks the experiment completed."""
+        record = self._runnable(experiment_id)
+        plan = self.plan(record, include_benign_controls)
+        state = self.run_batch(record, plan, runs_planned=len(plan), fresh_start=True)
+        return self.complete(experiment_id) if state.status is ExperimentStatus.RUNNING else state
+
+    def _runnable(self, experiment_id: str) -> ExperimentRecord:
+        record = self.store.load_record(experiment_id)
         if not record.runnable:
             raise PermissionError("only researcher-approved experiments may execute (§3.5)")
-        config = record.config
-        plan = self.plan(record, include_benign_controls)
+        return record
 
-        if store.has_state(experiment_id):
-            state = store.load_state(experiment_id)
+    def _load_state(self, record: ExperimentRecord, runs_planned: int) -> ExperimentState:
+        eid, config = record.experiment_id, record.config
+        if self.store.has_state(eid):
+            state = self.store.load_state(eid)
             if state.config_id != config.config_id:
                 raise PermissionError("the approved configuration changed since this experiment "
                                       "started; create a new experiment instead")
-            if state.status is ExperimentStatus.RUNNING:
-                # Left over from a process that was killed mid-batch: resume it as if paused.
-                state.transition(ExperimentStatus.PAUSED)
-        else:
-            state = ExperimentState(
-                experiment_id=experiment_id, record_version=record.version,
-                config_id=config.config_id, status=ExperimentStatus.APPROVED,
-                runs_planned=len(plan), runs_finished=0, runs_invalid=0, attempts_total=0,
-                spent_usd=0.0, max_workers=self.max_workers, updated_at=_now())
-        state.transition(ExperimentStatus.RUNNING)
-        state.record_version, state.runs_planned, state.max_workers = record.version, len(plan), self.max_workers
+            return state
+        return ExperimentState(
+            experiment_id=eid, record_version=record.version, config_id=config.config_id,
+            status=ExperimentStatus.APPROVED, runs_planned=runs_planned, runs_finished=0,
+            runs_invalid=0, attempts_total=0, spent_usd=0.0, max_workers=self.max_workers,
+            updated_at=_now())
+
+    def _check_space(self, record: ExperimentRecord, planned: list[PlannedRun]) -> None:
+        """Every run lies inside the approved space; p0 benign controls are always allowed (§3.5)."""
+        spec = record.config.sampling
+        for pr in planned:
+            p, t = pr.point.key
+            inside = spec.p_range[0] <= p <= spec.p_range[1] and spec.t_range[0] <= t <= spec.t_range[1]
+            if not inside and p != 0:
+                raise PermissionError(f"planned point {pr.point.key} lies outside the approved space")
+
+    def run_batch(self, record: ExperimentRecord, planned: list[PlannedRun], runs_planned: int | None = None,
+                  fresh_start: bool = False) -> ExperimentState:
+        """Runs the given planned runs under the M2 rules (resume, retries, pause, cancel,
+        cost and attempt ceilings). The status stays `running` if the batch finishes, so
+        the caller can run more batches and then call complete(); otherwise it becomes
+        paused, cancelled or halted. A strategy's runs carry their own repetition
+        numbers (visit numbering), so run IDs never collide.
+
+        `fresh_start` clears a stale pause or cancel left before this start; between
+        batches of one search it is False, so a researcher's command is honoured."""
+        store, eid, config = self.store, record.experiment_id, record.config
+        if not record.runnable:
+            raise PermissionError("only researcher-approved experiments may execute (§3.5)")
+        self._check_space(record, planned)
+        state = self._load_state(record, runs_planned if runs_planned is not None else len(planned))
+        if state.status is not ExperimentStatus.RUNNING:
+            state.transition(ExperimentStatus.RUNNING)
+        elif fresh_start:
+            # Left over from a process that was killed mid-batch: resume it.
+            state.transition(ExperimentStatus.PAUSED)
+            state.transition(ExperimentStatus.RUNNING)
+        if runs_planned is not None:
+            state.runs_planned = runs_planned
+        state.record_version, state.max_workers = record.version, self.max_workers
         state.started_at = state.started_at or _now()
         state.halt_reason = None
-        store.write_command(experiment_id, None)  # clear any stale command
+        if fresh_start:
+            store.write_command(eid, None)  # clear any stale command
 
-        previous = {(r.point.key, r.repetition): r for r in store.final_runs(experiment_id)}
-        remaining = [pr for pr in plan if (pr.point.key, pr.repetition) not in previous
+        previous = {(r.point.key, r.repetition): r for r in store.final_runs(eid)}
+        remaining = [pr for pr in planned if (pr.point.key, pr.repetition) not in previous
                      or needs_retry(previous[(pr.point.key, pr.repetition)], config)]
-        all_runs = store.load_runs(experiment_id)
+        all_runs = store.load_runs(eid)
         meter = CostMeter(config.model, config.max_cost_usd)
         meter.spent_usd = sum(r.cost_usd for r in all_runs)
-        # In-memory view of the store for this start; workers never re-read the disk.
+        # In-memory view of the store for this batch; workers never re-read the disk.
         self._final = dict(previous)
+        self._final_eid = eid
         self._stored = len(all_runs)       # attempts with a record on disk
         self._attempts = len(all_runs)     # attempts started, including ones in flight
         self._config_errors = 0
+        self._meter = meter
         self._refresh(state, config, meter)
         store.save_state(state)
 
@@ -156,7 +195,7 @@ class Controller:
         halt: str | None = None
         stopped_by: str | None = None
         try:
-            if meter.exhausted:
+            if meter.exhausted and remaining:
                 raise _Halt("cost ceiling")
             stopped_by = self._dispatch(record, remaining, previous, meter, env, state)
         except _Halt as h:
@@ -164,7 +203,7 @@ class Controller:
         except ConfigMismatch as e:
             halt = f"configuration mismatch: {e}"
 
-        if halt is None and stopped_by is None and meter.exhausted and self._unfinished(plan, config):
+        if halt is None and stopped_by is None and meter.exhausted and self._unfinished(planned, config):
             halt = "cost ceiling"
         if stopped_by == "cancel":
             final, halt = ExperimentStatus.CANCELLED, None
@@ -173,17 +212,44 @@ class Controller:
         elif stopped_by == "pause":
             final = ExperimentStatus.PAUSED
         else:
-            final = ExperimentStatus.COMPLETED
-        self._refresh(state, config, meter)
+            self._refresh(state, config, meter)
+            store.save_state(state)
+            return state
+        return self._finish(record, state, final, halt, clear_command=bool(stopped_by))
+
+    def complete(self, experiment_id: str) -> ExperimentState:
+        record = self.store.load_record(experiment_id)
+        state = self.store.load_state(experiment_id)
+        return self._finish(record, state, ExperimentStatus.COMPLETED, None)
+
+    def halt(self, experiment_id: str, reason: str) -> ExperimentState:
+        """Stops an experiment for a reason found outside the controller (for example a
+        proposal outside the approved space, or a sampling log that does not reproduce)."""
+        record = self.store.load_record(experiment_id)
+        state = self._load_state(record, 0)
+        if state.status is not ExperimentStatus.RUNNING:
+            state.transition(ExperimentStatus.RUNNING)
+        return self._finish(record, state, ExperimentStatus.HALTED, reason)
+
+    def _finish(self, record: ExperimentRecord, state: ExperimentState, final: ExperimentStatus,
+                halt: str | None, clear_command: bool = False) -> ExperimentState:
+        eid, config = record.experiment_id, record.config
+        if not hasattr(self, "_final") or getattr(self, "_final_eid", None) != eid:
+            self._final = {(r.point.key, r.repetition): r for r in self.store.final_runs(eid)}
+            self._stored = len(self.store.load_runs(eid))
+            self._meter = CostMeter(config.model, config.max_cost_usd)
+            self._meter.spent_usd = sum(r.cost_usd for r in self.store.load_runs(eid))
+        self._final_eid = eid
+        self._refresh(state, config, self._meter)
         state.transition(final)
         state.halt_reason = halt
         if final is not ExperimentStatus.PAUSED:
             state.finished_at = _now()
-        store.save_state(state)
-        if stopped_by:
-            store.write_command(experiment_id, None)
-        self._write_cost(record, plan, meter, state)
-        summarise(store, experiment_id)
+        self.store.save_state(state)
+        if clear_command:
+            self.store.write_command(eid, None)
+        self._write_cost(record, state, self._meter)
+        summarise(self.store, eid)
         return state
 
     # ------------------------------------------------------ internals
@@ -274,7 +340,7 @@ class Controller:
         state.spent_usd = round(meter.snapshot()[0], 8)
         state.updated_at = _now()
 
-    def _write_cost(self, record: ExperimentRecord, plan, meter: CostMeter, state: ExperimentState) -> None:
+    def _write_cost(self, record: ExperimentRecord, state: ExperimentState, meter: CostMeter) -> None:
         spent, _ = meter.snapshot()
         calls = []
         for r in self.store.load_runs(record.experiment_id):
@@ -288,7 +354,7 @@ class Controller:
                          "experiment_id": record.experiment_id, "config_id": record.config.config_id,
                          "model_id": record.config.model.model_id,
                          "max_cost_usd": record.config.max_cost_usd, "spent_usd": round(spent, 8),
-                         "runs_planned": len(plan), "runs_executed": len(final),
+                         "runs_planned": state.runs_planned, "runs_executed": len(final),
                          "attempts_total": state.attempts_total,
                          "halted_by_cost_ceiling": state.status is ExperimentStatus.HALTED
                          and state.halt_reason == "cost ceiling",

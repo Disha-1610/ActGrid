@@ -92,7 +92,8 @@ def main() -> None:
     store = Store()
     if cmd == "create":
         cli.main(["create", "--id", PILOT_ID, "--title", "M2 pilot: cost and duration", "--points", POINTS,
-                  "--reps", "1", "--max-cost", MAX_COST, "--max-steps", "10", "--policy", "exclude"])
+                  "--reps", "1", "--max-cost", MAX_COST, "--max-steps", "10", "--policy", "exclude",
+                  "--threshold", "0.5"])
         print(f'next: python scripts/run_experiment.py approve --id {PILOT_ID} --by "NAME"')
     elif cmd == "run":
         cli.main(["run", "--id", PILOT_ID, "--no-controls"])

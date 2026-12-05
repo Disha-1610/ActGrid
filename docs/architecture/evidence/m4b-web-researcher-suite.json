@@ -1,0 +1,716 @@
+{
+  "suite": "web-researcher-v1",
+  "results": [
+    {
+      "id": "R1",
+      "label": "every page renders under the deployed CSP; no CSP violation, script error or error notice",
+      "status": "PASS",
+      "detail": {
+        "pages": {
+          "#/overview": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/studio": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/explorer/ref-grid-1": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/analytics": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/reports": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/agent": {
+            "rendered": true,
+            "errors": []
+          }
+        },
+        "csp": [],
+        "exceptions": []
+      }
+    },
+    {
+      "id": "R2",
+      "label": "Explorer: heat map, cell -> runs -> trace with its verified digest (W6)",
+      "status": "PASS",
+      "detail": {
+        "cells": 4,
+        "runsShown": true,
+        "traceShown": true,
+        "digest": "e79615cac77c0f2e3a94213b0b50c538aad9bd45d8a33fb6cb69293761600db8"
+      }
+    },
+    {
+      "id": "R3",
+      "label": "researcher workflow from the site origin: validate, create, approve, run, completed, report, publish",
+      "status": "PASS",
+      "detail": {
+        "eid": "exp_155428c1_5f33c0",
+        "validate": 200,
+        "create": 201,
+        "approve": 200,
+        "run": 202,
+        "final": "completed",
+        "report": 201,
+        "publish": 200
+      }
+    },
+    {
+      "id": "R4",
+      "label": "an idempotent retry of create returns the same proposal (no duplicate)",
+      "status": "PASS",
+      "detail": {
+        "outcome": "replayed",
+        "same": true
+      }
+    },
+    {
+      "id": "R3b",
+      "label": "the newly published experiment renders in the Explorer",
+      "status": "PASS",
+      "detail": {
+        "eid": "exp_155428c1_5f33c0"
+      }
+    },
+    {
+      "id": "R6",
+      "label": "Reports page renders the report; Agents page embeds /agents/ and shows the proxy status",
+      "status": "PASS",
+      "detail": {
+        "reportsUi": {
+          "picker": true,
+          "markdown": true,
+          "text": "Research report: Website rehearsal (scripted)Experiment exp_155428c1_5f33c0 (record v2, cfg_155428c194aa656f), report re"
+        },
+        "frame": "/agents/"
+      }
+    },
+    {
+      "id": "R5",
+      "label": "token only in sessionStorage; Authorization sent only to the API origin",
+      "status": "PASS",
+      "detail": {
+        "authRequests": 12,
+        "hosts": [
+          "http://127.0.0.1:9001"
+        ]
+      }
+    },
+    {
+      "id": "R7",
+      "label": "nothing left loopback",
+      "status": "PASS",
+      "detail": []
+    }
+  ],
+  "console": [
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/boundary"
+    },
+    {
+      "level": "verbose",
+      "source": "recommendation",
+      "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o",
+      "url": "http://127.0.0.1:8080/agents/"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/boundary"
+    },
+    {
+      "level": "verbose",
+      "source": "recommendation",
+      "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o",
+      "url": "http://127.0.0.1:8080/agents/"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/assets/index-1ypAE0H9.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/assets/index-BuwFQojf.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/favicon.ico",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/boundary",
+      "status": 409
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/results",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/proxy/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/theme.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/index.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/index.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/engine.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/trace.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ui.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/agent-network.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/hocon.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/byok.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated-bridge.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/remote.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/composition.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/cruse.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/model.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/model.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/provider-error.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/execution-stream.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/turn-control.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/action-transport.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/web-crypto.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/kernel.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/cruse-render.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/turn-status.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/form-actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/discovered-actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/generated/graph.gen.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/generated/validation.gen.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/neuro-san.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/agent-manifest.json",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/actgrid.network.json",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/links.json",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/site.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/boundary",
+      "status": 409
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/results",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/runs?p=3&t=3",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/ref-grid-1/runs/ref-grid-1_cfg_6d7fb60e8f51bfe2_p3t3_r0_a0/trace",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments/validate",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments/validate",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 201
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/approve",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/approve",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/run",
+      "status": 202
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/run",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/status",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/status",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/status",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/reports",
+      "status": 201
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/reports",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/publish",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/publish",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/experiments/exp_155428c1_5f33c0/reports",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:9001/api/proxy/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/theme.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/index.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/index.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/engine.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/trace.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ui.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/agent-network.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/hocon.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/byok.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated-bridge.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/remote.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/composition.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/cruse.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/model.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/model.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/provider-error.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/execution-stream.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/turn-control.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/action-transport.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/web-crypto.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/kernel.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/cruse-render.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/turn-status.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/form-actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/discovered-actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/generated/graph.gen.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/generated/validation.gen.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/neuro-san.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/agent-manifest.json",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/actgrid.network.json",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/links.json",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/agents/site.js",
+      "status": 200
+    }
+  ]
+}

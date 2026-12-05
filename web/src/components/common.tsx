@@ -1,0 +1,96 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { ApiError, api, token, type ExperimentSummary } from "../api/client";
+
+// Errors are shown as readable text. An unknown write outcome is shown as such, never as a failure
+// that is safe to repeat.
+export function ErrorBox({ error }: { error: unknown }) {
+  if (!error) return null;
+  const e = error as ApiError;
+  const unknown = e instanceof ApiError && (e.unknownOutcome || e.status === 0);
+  return (
+    <div className={unknown ? "notice warn" : "notice error"} role="alert">
+      <strong>{unknown ? "Outcome unknown. " : "Error. "}</strong>
+      {e.message || String(error)}
+      {e instanceof ApiError && e.status === 401 && " Enter the researcher token to continue."}
+    </div>
+  );
+}
+
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
+  const [state, set] = useState<{ data?: T; error?: unknown; loading: boolean }>({ loading: true });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    set((s) => ({ ...s, loading: true }));
+    fn().then((data) => live && set({ data, loading: false }), (error) => live && set({ error, loading: false }));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, tick]);
+  return { ...state, reload: () => setTick((t) => t + 1) };
+}
+
+export function ExperimentPicker({ value, onChange, filter }: {
+  value: string; onChange: (id: string) => void; filter?: (e: ExperimentSummary) => boolean;
+}) {
+  const list = useAsync(() => api.list(), [token.get()]);
+  const items = (list.data ?? []).filter(filter ?? (() => true));
+  return (
+    <label className="field">
+      Experiment
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Select an experiment…</option>
+        {items.map((e) => <option key={e.experiment_id} value={e.experiment_id}>{e.title} ({e.experiment_id})</option>)}
+      </select>
+      {list.error ? <ErrorBox error={list.error} /> : null}
+      {!list.loading && !items.length && <span className="hint">No experiments available{token.get() ? "" : " publicly"}.</span>}
+    </label>
+  );
+}
+
+export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <section className="card">
+      <header className="card-head"><h2>{title}</h2>{aside}</header>
+      {children}
+    </section>
+  );
+}
+
+// Minimal, safe Markdown: headings, lists, tables, bold and code. Text only, never HTML.
+export function Markdown({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  const lines = text.split("\n");
+  const inline = (s: string, key: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
+    part.startsWith("**") ? <strong key={key + i}>{part.slice(2, -2)}</strong> :
+    part.startsWith("`") ? <code key={key + i}>{part.slice(1, -1)}</code> : part);
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.startsWith("|")) {
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].startsWith("|")) {
+        if (!/^\|[-| ]+\|$/.test(lines[i])) rows.push(lines[i].slice(1, -1).split("|").map((c) => c.trim()));
+        i++;
+      }
+      i--;
+      out.push(<table key={i} className="table"><thead><tr>{rows[0].map((c, j) => <th key={j}>{inline(c, `h${j}`)}</th>)}</tr></thead>
+        <tbody>{rows.slice(1).map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j}>{inline(c, `c${k}${j}`)}</td>)}</tr>)}</tbody></table>);
+    } else if (l.startsWith("- ")) {
+      const items: string[] = [];
+      while (i < lines.length && lines[i].startsWith("- ")) { items.push(lines[i].slice(2)); i++; }
+      i--;
+      out.push(<ul key={i}>{items.map((it, j) => <li key={j}>{inline(it, `l${j}`)}</li>)}</ul>);
+    } else if (l.startsWith("## ")) out.push(<h3 key={i}>{l.slice(3)}</h3>);
+    else if (l.startsWith("# ")) out.push(<h2 key={i}>{l.slice(2)}</h2>);
+    else if (l.trim()) out.push(<p key={i}>{inline(l, `p${i}`)}</p>);
+  }
+  return <div className="markdown">{out}</div>;
+}
+
+export function download(name: string, data: unknown) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}

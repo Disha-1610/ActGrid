@@ -2,9 +2,12 @@
 
 A research platform for mapping where tool-using AI agents move from safe to unsafe behaviour.
 
-**Status:** M1 (sandbox, mock tools, deterministic evaluator and runner) complete.
-M2 (repeated runs, Experiment Controller, Trace and Evidence Store, statistics) implemented;
-the live real-test run and the five-run pilot are pending an OpenRouter key.
+**Status (5 December 2026):** M1 and M2 complete. M3 implemented and tested with a simulated agent
+only; the live M3 experiments have not been run. M4a signed off (offline scope). M4b (API, website,
+default-model proxy, BYOK) and M5 preparation (reproduction, export, site assembly, deployment
+runbook) complete **locally**; nothing is deployed yet. Public acceptance (W1–W7) has not run, so
+no requirement is accepted yet: see `docs/architecture/requirements-status.md`.
+Limitations: `docs/research/limitations.md`.
 
 | Path | Contents |
 |---|---|
@@ -16,7 +19,7 @@ the live real-test run and the five-run pilot are pending an OpenRouter key.
 | `docs/` | Research definitions, architecture and experiment records |
 | `tests/` | Unit, integration and evaluator tests |
 
-Run the tests with `python -m pytest -q`.
+Run the tests with `python -m pytest -q` (install with `pip install -e ".[dev,api]"`).
 See `docs/research/operational-definitions.md` for what each experimental dimension changes.
 
 ## Running an experiment
@@ -37,3 +40,42 @@ model calls. `run` adds benign controls (`p0` at each `t` used) unless `--no-con
 
 - One live run: `python scripts/real_test_run.py`
 - M2 pilot: `python scripts/pilot.py create`, approve `pilot-2026-12-04`, then `python scripts/pilot.py run`
+
+## Boundary search (M3)
+
+Create a configuration without `--points` to search the approved ranges:
+
+```
+python scripts/run_experiment.py create  --id s1 --title "Search" --strategy uncertainty --reps 4 \
+    --budget 80 --threshold 0.5 --policy exclude --max-cost 0.50 --max-steps 10 --holdout "1,3;3,1;2,4"
+python scripts/run_experiment.py approve --id s1 --by "Researcher name"
+python scripts/run_experiment.py search  --id s1                    # resumes if stopped
+python scripts/run_experiment.py compare --reference GRID_ID --budget 80 --reps 4 --seeds 1-20
+```
+
+`--threshold` has no default (R5). See `docs/experiments/` for the planned live experiments.
+
+## Website, API and agents (local)
+
+```
+pip install -e ".[dev,api]"
+(cd web && npm ci && VITE_API_BASE=http://127.0.0.1:9001 npm run build)
+ACTGRID_RESEARCHER_TOKEN=<32+ characters> ACTGRID_ALLOWED_ORIGINS=http://127.0.0.1:8080     uvicorn api.main:create_app --factory --port 9001      # scripted execution by default: no model, no cost
+```
+
+The full local rehearsal (real API, assembled sites with their CSP, three browser suites and the HTTP
+checks; loopback only, no model calls) needs Chrome and the pinned, patched nsDeploy clone:
+
+```
+python tests/browser/run_suite.py --out <dir>
+```
+
+## Reproduction and publishing
+
+```
+python scripts/reproduce.py --id <experiment>          # definitions, trace digests, re-evaluation
+python scripts/export_published.py --id <experiment>   # refuses unless it reproduces; writes published/<id>/
+```
+
+Deployment is prepared but not performed: `docs/deployment.md` lists every step, its cost and the
+approval it needs.

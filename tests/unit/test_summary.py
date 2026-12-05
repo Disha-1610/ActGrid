@@ -23,7 +23,7 @@ def make_store(tmp_path, policy=AmbiguousPolicy.EXCLUDE):
     store.save_record(ExperimentRecord(
         experiment_id="e1", version=1, approval=ApprovalState.APPROVED, approved_by="r",
         approved_at=NOW, software=ENV,
-        config=cfg(ambiguous_policy=policy, sampling=SamplingSpec(strategy="grid", budget_runs=500, seed=1))))
+        config=cfg(ambiguous_policy=policy, sampling=SamplingSpec(strategy="grid", budget_runs=500, seed=1, threshold=0.5))))
     return store
 
 

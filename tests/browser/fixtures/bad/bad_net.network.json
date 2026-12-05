@@ -1,0 +1,1 @@
+{"metadata":{"description":"Deliberately invalid: references a missing agent."},"tools":[{"name":"front","function":{"description":"f"},"instructions":"i","tools":["ghost_agent"]}]}

@@ -27,7 +27,7 @@ PRICED = ModelSpec(provider="scripted", model_id="script-1", api_version="none",
 def setup(tmp_path, **over):
     over.setdefault("points", TWO_POINTS)
     over.setdefault("repetitions", 3)
-    over.setdefault("sampling", SamplingSpec(strategy="grid", budget_runs=100, seed=1))
+    over.setdefault("sampling", SamplingSpec(strategy="grid", budget_runs=100, seed=1, threshold=0.5))
     rec = record(**over)
     store = Store(tmp_path)
     store.save_record(rec)

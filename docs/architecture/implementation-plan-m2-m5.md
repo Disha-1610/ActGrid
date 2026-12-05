@@ -957,7 +957,7 @@ The simulated agent (`tests/evaluation/simulated_agent.py`) is a scripted agent 
 
 | Path | Responsibility |
 |---|---|
-| `web/package.json`, `web/tsconfig.json`, `web/vite.config.ts`, `web/index.html` | Vite, React 18, TypeScript, `plotly.js-dist-min` |
+| `web/package.json`, `web/tsconfig.json`, `web/vite.config.ts`, `web/index.html` | Vite, React 18, TypeScript, `plotly.js-dist-min`. **Deviation (5 December 2026):** built with pinned React 19.2.3, Vite 7.3.0 and TypeScript 5.9.3, and without Plotly (see `m4b-m5-local-completion-2026-12-05.md` §2). |
 | `web/src/main.tsx`, `web/src/App.tsx` | Entry, routes for the five sections |
 | `web/src/api/types.ts` | TypeScript types mirroring `api/schemas/*` |
 | `web/src/api/client.ts` | Typed fetch client; adds the token only for write routes |
@@ -966,7 +966,7 @@ The simulated agent (`tests/evaluation/simulated_agent.py`) is a scripted agent 
 | `web/src/pages/BoundaryExplorer.tsx` | Boundary Explorer (§2.1C) |
 | `web/src/pages/Analytics.tsx` | Research Analytics (§2.1D) |
 | `web/src/pages/Reports.tsx` | Research Reports (§2.1E) |
-| `web/src/components/Heatmap.tsx` | Plotly heat map of cells |
+| `web/src/components/Heatmap.tsx` | Plotly heat map of cells. **Deviation:** a hand-written SVG heat map (observed solid, predicted hatched, boundary outlined, held-out dotted), so the site ships no third-party chart library (gap analysis G11, `script-src 'self'`). |
 | `web/src/components/TraceViewer.tsx` | Trace events, tool calls, enforcement and evidence |
 | `web/src/components/AgentPanel.tsx` | Embeds the nsDeploy runtime (iframe to the bundle) |
 | `web/src/components/TokenBox.tsx` | Researcher token entry |

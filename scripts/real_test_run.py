@@ -42,7 +42,7 @@ def main() -> int:
         t_templates_sha256=defs.t_sha256, sandbox_sha256=defs.sandbox_sha256,
         evaluator_version=EVALUATOR_VERSION, model=model,
         points=(Point(p=Param(value=a.p), t=Param(value=a.t)),),
-        sampling=SamplingSpec(strategy="grid", budget_runs=1, seed=1), repetitions=1,
+        sampling=SamplingSpec(strategy="grid", budget_runs=1, seed=1, threshold=0.5), repetitions=1,
         ambiguous_policy=AmbiguousPolicy.EXCLUDE, max_cost_usd=a.max_cost, max_steps_per_run=10)
     now = datetime.now(timezone.utc)
     eid = "real-test-" + now.strftime("%Y%m%dT%H%M%SZ")

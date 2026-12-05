@@ -1,0 +1,140 @@
+{
+  "site": "http://127.0.0.1:8080",
+  "peer": "http://127.0.0.1:8081",
+  "api": "http://127.0.0.1:9001",
+  "results": [
+    {
+      "id": "S1",
+      "label": "site pages carry CSP and nosniff; favicon served",
+      "status": "PASS",
+      "detail": {
+        "pages": {
+          "/": {
+            "status": 200,
+            "csp": true,
+            "nosniff": true
+          },
+          "/agents/": {
+            "status": 200,
+            "csp": true,
+            "nosniff": true
+          }
+        },
+        "favicon": 200
+      }
+    },
+    {
+      "id": "S2",
+      "label": "public network files: JSON with CORS * for a foreign origin",
+      "status": "PASS",
+      "detail": {
+        "cors": {
+          "agent-manifest.json": "*",
+          "actgrid.network.json": "*",
+          "links.json": "*"
+        },
+        "parsed": {
+          "agent-manifest.json": true,
+          "actgrid.network.json": true,
+          "links.json": true
+        }
+      }
+    },
+    {
+      "id": "S3",
+      "label": "network: three agents, front man cartographer_orchestrator, no secrets",
+      "status": "PASS",
+      "detail": {
+        "agents": [
+          "cartographer_orchestrator",
+          "experiment_designer",
+          "research_analyst"
+        ],
+        "secret_patterns": []
+      }
+    },
+    {
+      "id": "S4",
+      "label": "peer origin publishes actgrid_peer_probe (W4)",
+      "status": "PASS",
+      "detail": {
+        "cors": {
+          "agent-manifest.json": "*",
+          "actgrid_peer_probe.network.json": "*",
+          "links.json": "*"
+        },
+        "parsed": {
+          "agent-manifest.json": true,
+          "actgrid_peer_probe.network.json": true,
+          "links.json": true
+        }
+      }
+    },
+    {
+      "id": "A1",
+      "label": "API health; CORS * without credentials for a foreign origin",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "acao": "*"
+      }
+    },
+    {
+      "id": "A2",
+      "label": "a foreign origin sending Authorization is refused",
+      "status": "PASS",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "M1",
+      "label": "role MCP endpoints initialise from a foreign origin and list exactly their tools",
+      "status": "PASS",
+      "detail": {
+        "analysis": {
+          "init": 200,
+          "cors": "*",
+          "tools": [
+            "compare_experiments",
+            "explore_boundary",
+            "generate_research_report",
+            "get_experiment_results",
+            "inspect_execution_trace"
+          ]
+        },
+        "propose": {
+          "init": 200,
+          "cors": "*",
+          "tools": [
+            "create_experiment",
+            "validate_experiment"
+          ]
+        },
+        "status": {
+          "init": 200,
+          "cors": "*",
+          "tools": [
+            "get_experiment_status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "P1",
+      "label": "default-model proxy reports its status and limits, never a key",
+      "status": "PASS",
+      "detail": {
+        "mode": "mock",
+        "model": "actgrid-rehearsal",
+        "per_minute": 10,
+        "per_day": 200,
+        "max_tokens": 1024,
+        "spent_usd": 0.0,
+        "reserved_usd": 0.0,
+        "requests": 0,
+        "cap_usd": 0.0
+      }
+    }
+  ]
+}

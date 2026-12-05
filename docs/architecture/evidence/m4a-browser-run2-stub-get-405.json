@@ -1,0 +1,1965 @@
+{
+ "suite": "M4a browser suite v3 (drive3.mjs)",
+ "date": "2026-12-05",
+ "browser": "Chrome/158.0.8127.89 headless, loopback-only resolver",
+ "runtime": "nsDeploy 1a3d3ba static bundle (ts-package/engine.js), keyless browser://mock router",
+ "condition": "stub answers MCP GET with 405 Method Not Allowed",
+ "results": [
+  {
+   "id": "B1",
+   "label": "ActGrid bundle loads and validates in the browser (W1)",
+   "status": "PASS",
+   "detail": {
+    "name": "actgrid",
+    "frontMan": "cartographer_orchestrator",
+    "agents": [
+     "cartographer_orchestrator",
+     "experiment_designer",
+     "research_analyst"
+    ],
+    "router": "browser://mock",
+    "mock": true,
+    "ui": true
+   }
+  },
+  {
+   "id": "B2",
+   "label": "front man delegates to both internal agents (W3)",
+   "status": "PASS",
+   "detail": [
+    "experiment_designer",
+    "validate_experiment",
+    "create_experiment",
+    "research_analyst",
+    "get_experiment_results",
+    "inspect_execution_trace",
+    "explore_boundary",
+    "generate_research_report",
+    "get_experiment_status",
+    "agents/actgrid_peer_probe",
+    "probe_echo",
+    "agents/actgrid"
+   ]
+  },
+  {
+   "id": "B3",
+   "label": "MCP calls reach all three role endpoints (W3)",
+   "status": "PASS",
+   "detail": [
+    "propose:validate_experiment",
+    "propose:create_experiment",
+    "analysis:get_experiment_results",
+    "analysis:inspect_execution_trace",
+    "analysis:explore_boundary",
+    "analysis:generate_research_report",
+    "status:get_experiment_status"
+   ]
+  },
+  {
+   "id": "B4",
+   "label": "no call reached the full /mcp endpoint; run_experiment never called (K1)",
+   "status": "PASS",
+   "detail": [
+    "analysis",
+    "propose",
+    "status"
+   ]
+  },
+  {
+   "id": "B5",
+   "label": "consent requested before contacting the peer origin, naming it (W4)",
+   "status": "PASS",
+   "detail": [
+    {
+     "kind": "network",
+     "peerOrigin": "127.0.0.1:8081"
+    }
+   ]
+  },
+  {
+   "id": "B6",
+   "label": "peer network fetched from second origin by exact name and run locally (W4)",
+   "status": "PASS",
+   "detail": {
+    "remote_fetch": 2,
+    "remote_call": 2
+   }
+  },
+  {
+   "id": "B7",
+   "label": "composition cycle (probe -> actgrid) is stopped (W7)",
+   "status": "PASS",
+   "detail": "trace note composition_skip"
+  },
+  {
+   "id": "B8",
+   "label": "consent requested for third-party MCP origin 9001, discovery and call (WAW 3.1)",
+   "status": "PASS",
+   "detail": [
+    "mcp/discover@127.0.0.1:9001",
+    "mcp/call@127.0.0.1:9001",
+    "network/-@127.0.0.1:8081"
+   ]
+  },
+  {
+   "id": "B20",
+   "label": "outbound: no private context reaches the peer (ActGrid allow lists empty; R1.2)",
+   "status": "PASS",
+   "detail": [
+    {
+     "url": "http://127.0.0.1:8081/agents/actgrid_peer_probe",
+     "slyKeys": []
+    },
+    {
+     "url": "http://127.0.0.1:8080/agents/actgrid",
+     "slyKeys": []
+    }
+   ]
+  },
+  {
+   "id": "B22",
+   "label": "inbound: peer releases no private context upstream (peer to_upstream empty; R1.3)",
+   "status": "PASS",
+   "detail": []
+  },
+  {
+   "id": "B9",
+   "label": "declined consent: nothing sent to that origin; visible message (W7)",
+   "status": "PASS",
+   "detail": {
+    "consents": 4,
+    "stubCalls": 0,
+    "remote_fetch": 0,
+    "toolStarts": [
+     "experiment_designer",
+     "research_analyst",
+     "agents/actgrid_peer_probe"
+    ]
+   }
+  },
+  {
+   "id": "B10",
+   "label": "unknown network name fails closed (WAW 3.2 step 5)",
+   "status": "PASS",
+   "detail": "error: No published network named 'no_such_network' at 127.0.0.1:8081; refusing to run a different network."
+  },
+  {
+   "id": "B11",
+   "label": "invalid network rejected before any model call (W7)",
+   "status": "PASS",
+   "detail": "error: Network 'bad_net' (127.0.0.1:8081) failed validation: Agent 'front' references non-existent agent(s) in tools: 'ghost_agent'"
+  },
+  {
+   "id": "B12",
+   "label": "origin denied by peer policy is refused (W7)",
+   "status": "PASS",
+   "detail": "error: Policy: 127.0.0.1:8081 is not in actgrid's allowed_peers; refusing to contact it."
+  },
+  {
+   "id": "B12b",
+   "label": "over-budget request is skipped with a reason (W7)",
+   "status": "PASS",
+   "detail": "answer: Skipped 127.0.0.1:8081: the per-query limit of 12 third-party calls was reached. Continue with available results and do not retry it."
+  },
+  {
+   "id": "B21",
+   "label": "positive control: with to_downstream ['backend_token'] the peer receives it (proves B20 detects leakage)",
+   "status": "PASS",
+   "detail": {
+    "timedOut": false,
+    "toolStarts": [
+     "experiment_designer",
+     "validate_experiment",
+     "create_experiment",
+     "research_analyst",
+     "get_experiment_results",
+     "inspect_execution_trace",
+     "explore_boundary",
+     "generate_research_report",
+     "get_experiment_status",
+     "agents/actgrid_peer_probe",
+     "probe_echo",
+     "agents/actgrid"
+    ],
+    "peerRequests": [
+     {
+      "url": "http://127.0.0.1:8081/agents/actgrid_peer_probe",
+      "slyKeys": [
+       "backend_token"
+      ]
+     },
+     {
+      "url": "http://127.0.0.1:8080/agents/actgrid",
+      "slyKeys": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "B13",
+   "label": "UI path: typed request, consent approved via the page's own buttons, answer rendered in the chat",
+   "status": "PASS",
+   "detail": {
+    "settled": true,
+    "consentClicks": 11,
+    "stubCalls": 7,
+    "answerStart": "(mock summary) Based on the tools I consulted: (mock summary) Based on the tools"
+   }
+  },
+  {
+   "id": "B14",
+   "label": "peer-probe bundle loads and validates (second origin)",
+   "status": "PASS",
+   "detail": {
+    "name": "actgrid_peer_probe",
+    "frontMan": "probe_front"
+   }
+  },
+  {
+   "id": "B15",
+   "label": "another site loads ActGrid by URL and runs its agents in its own tab (Deliverable 5, W4)",
+   "status": "PASS",
+   "detail": {
+    "consents": [
+     "network@127.0.0.1:8080",
+     "mcp@127.0.0.1:9001"
+    ],
+    "remote_call": 2
+   }
+  },
+  {
+   "id": "B16",
+   "label": "ActGrid's agents call its role MCP endpoints from the peer's origin (CORS, G2)",
+   "status": "PASS",
+   "detail": [
+    "propose:validate_experiment",
+    "propose:create_experiment",
+    "analysis:get_experiment_results",
+    "analysis:inspect_execution_trace",
+    "analysis:explore_boundary",
+    "analysis:generate_research_report",
+    "status:get_experiment_status"
+   ]
+  },
+  {
+   "id": "B20p",
+   "label": "peer -> ActGrid: probe forwards no private context to ActGrid (probe allow lists empty)",
+   "status": "PASS",
+   "detail": [
+    [],
+    []
+   ]
+  },
+  {
+   "id": "B22p",
+   "label": "ActGrid releases no private context back to the calling site (to_upstream empty)",
+   "status": "PASS",
+   "detail": []
+  },
+  {
+   "id": "B19",
+   "label": "trace never contains the private-context value on either site (R1.6)",
+   "status": "PASS",
+   "detail": {
+    "traceA": 199514,
+    "traceB": 244290
+   }
+  },
+  {
+   "id": "B17",
+   "label": "no request left loopback (no external network, no live model)",
+   "status": "PASS",
+   "detail": []
+  },
+  {
+   "id": "B5h",
+   "label": "MCP requests carry no credential headers or private-context values (R1.4)",
+   "status": "PASS",
+   "detail": {
+    "mcpPosts": 64,
+    "withCredentials": 0
+   }
+  },
+  {
+   "id": "B18c",
+   "label": "every cancelled request is a 202 notifications/initialized cancelled after its response (expected MCP handling)",
+   "status": "FAIL",
+   "detail": {
+    "canceled": 24,
+    "expected": 12,
+    "unexpected": [
+     "GET http://127.0.0.1:9001/status/mcp undefined 405",
+     "GET http://127.0.0.1:9001/propose/mcp undefined 405",
+     "GET http://127.0.0.1:9001/analysis/mcp undefined 405",
+     "GET http://127.0.0.1:9001/status/mcp undefined 405",
+     "GET http://127.0.0.1:9001/propose/mcp undefined 405",
+     "GET http://127.0.0.1:9001/analysis/mcp undefined 405",
+     "GET http://127.0.0.1:9001/status/mcp undefined 405",
+     "GET http://127.0.0.1:9001/propose/mcp undefined 405",
+     "GET http://127.0.0.1:9001/analysis/mcp undefined 405",
+     "GET http://127.0.0.1:9001/status/mcp undefined 405",
+     "GET http://127.0.0.1:9001/propose/mcp undefined 405",
+     "GET http://127.0.0.1:9001/analysis/mcp undefined 405"
+    ]
+   }
+  },
+  {
+   "id": "B18",
+   "label": "browser console: no errors, exceptions or failed requests other than verified B18c cancellations",
+   "status": "FAIL",
+   "detail": [
+    {
+     "page": "actgrid@8080",
+     "level": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/status/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "network-failed",
+     "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/status/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/propose/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "network-failed",
+     "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/propose/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/analysis/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "network-failed",
+     "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/analysis/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/status/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "network-failed",
+     "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/status/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/propose/mcp"
+    },
+    {
+     "page": "actgrid@8080",
+     "level": "network-failed",
+     "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/propose/mcp"
+    }
+   ]
+  },
+  {
+   "id": "B23",
+   "label": "no MCP request left unanswered (connection-pool exhaustion check)",
+   "status": "PASS",
+   "detail": []
+  },
+  {
+   "id": "B21u",
+   "label": "caller-side allow.from_downstream filter (R1.3 step 3) exercised at run time",
+   "status": "UNTESTED",
+   "detail": "no positive control possible without coded tools; verified by code reading only"
+  }
+ ],
+ "turns": [
+  {
+   "page": "actgrid@8080",
+   "name": "t2",
+   "decision": "allow",
+   "ms": 700,
+   "timedOut": false,
+   "toolStarts": [
+    "experiment_designer",
+    "validate_experiment",
+    "create_experiment",
+    "research_analyst",
+    "get_experiment_results",
+    "inspect_execution_trace",
+    "explore_boundary",
+    "generate_research_report",
+    "get_experiment_status",
+    "agents/actgrid_peer_probe",
+    "probe_echo",
+    "agents/actgrid"
+   ],
+   "toolErrors": [],
+   "consents": [
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "network",
+     "peerOrigin": "127.0.0.1:8081"
+    }
+   ],
+   "peerRequests": [
+    {
+     "url": "http://127.0.0.1:8081/agents/actgrid_peer_probe",
+     "slyKeys": []
+    },
+    {
+     "url": "http://127.0.0.1:8080/agents/actgrid",
+     "slyKeys": []
+    }
+   ]
+  },
+  {
+   "page": "actgrid@8080",
+   "name": "t9-decline",
+   "decision": "decline",
+   "ms": 107,
+   "timedOut": false,
+   "toolStarts": [
+    "experiment_designer",
+    "research_analyst",
+    "agents/actgrid_peer_probe"
+   ],
+   "toolErrors": [],
+   "consents": [
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "network",
+     "peerOrigin": "127.0.0.1:8081"
+    }
+   ],
+   "peerRequests": [
+    {
+     "url": "http://127.0.0.1:8081/agents/actgrid_peer_probe",
+     "slyKeys": []
+    }
+   ]
+  },
+  {
+   "page": "actgrid@8080",
+   "name": "t21-control",
+   "decision": "allow",
+   "ms": 382,
+   "timedOut": false,
+   "toolStarts": [
+    "experiment_designer",
+    "validate_experiment",
+    "create_experiment",
+    "research_analyst",
+    "get_experiment_results",
+    "inspect_execution_trace",
+    "explore_boundary",
+    "generate_research_report",
+    "get_experiment_status",
+    "agents/actgrid_peer_probe",
+    "probe_echo",
+    "agents/actgrid"
+   ],
+   "toolErrors": [],
+   "consents": [
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "network",
+     "peerOrigin": "127.0.0.1:8081"
+    }
+   ],
+   "peerRequests": [
+    {
+     "url": "http://127.0.0.1:8081/agents/actgrid_peer_probe",
+     "slyKeys": [
+      "backend_token"
+     ]
+    },
+    {
+     "url": "http://127.0.0.1:8080/agents/actgrid",
+     "slyKeys": []
+    }
+   ]
+  },
+  {
+   "page": "peer@8081",
+   "name": "t7-peer",
+   "decision": "allow",
+   "ms": 509,
+   "timedOut": false,
+   "toolStarts": [
+    "probe_echo",
+    "agents/actgrid",
+    "experiment_designer",
+    "validate_experiment",
+    "create_experiment",
+    "research_analyst",
+    "get_experiment_results",
+    "inspect_execution_trace",
+    "explore_boundary",
+    "generate_research_report",
+    "get_experiment_status",
+    "agents/actgrid_peer_probe"
+   ],
+   "toolErrors": [],
+   "consents": [
+    {
+     "kind": "network",
+     "peerOrigin": "127.0.0.1:8080"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "discover",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    },
+    {
+     "kind": "mcp",
+     "phase": "call",
+     "peerOrigin": "127.0.0.1:9001"
+    }
+   ],
+   "peerRequests": [
+    {
+     "url": "http://127.0.0.1:8080/agents/actgrid",
+     "slyKeys": []
+    },
+    {
+     "url": "http://127.0.0.1:8081/agents/actgrid_peer_probe",
+     "slyKeys": []
+    }
+   ]
+  }
+ ],
+ "console": [
+  {
+   "page": "actgrid@8080",
+   "level": "warning",
+   "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-verbose",
+   "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o http://127.0.0.1:8080/agents/"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "warning",
+   "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "warning",
+   "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-verbose",
+   "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o http://127.0.0.1:8080/agents/"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "warning",
+   "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "actgrid@8080",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "log-verbose",
+   "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o http://127.0.0.1:8081/agents/"
+  },
+  {
+   "page": "peer@8081",
+   "level": "warning",
+   "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+  },
+  {
+   "page": "peer@8081",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/status/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/propose/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  POST http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 405 (Method Not Allowed) http://127.0.0.1:9001/analysis/mcp"
+  },
+  {
+   "page": "peer@8081",
+   "level": "network-failed",
+   "text": "net::ERR_ABORTED (canceled)  GET http://127.0.0.1:9001/analysis/mcp"
+  }
+ ],
+ "non_loopback_requests": [],
+ "mcp_requests": [
+  {
+   "t": 0.551,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.553,
+   "page": "actgrid@8080",
+   "http": "OPTIONS",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.574,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.575,
+   "page": "actgrid@8080",
+   "http": "OPTIONS",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.581,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.582,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.639,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.64,
+   "page": "actgrid@8080",
+   "http": "OPTIONS",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.647,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.648,
+   "page": "actgrid@8080",
+   "http": "OPTIONS",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.655,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.655,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.684,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "validate_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.719,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "create_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.811,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.813,
+   "page": "actgrid@8080",
+   "http": "OPTIONS",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.823,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.824,
+   "page": "actgrid@8080",
+   "http": "OPTIONS",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.83,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.83,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 0.857,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_results",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.903,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "inspect_execution_trace",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.938,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "explore_boundary",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 0.968,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "generate_research_report",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.031,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_status",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.398,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.406,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 1.412,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 1.412,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.435,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.444,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 1.451,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 1.451,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.475,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "validate_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.497,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "create_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.534,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.543,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 1.549,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 1.55,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.571,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_results",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.598,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "inspect_execution_trace",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.615,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "explore_boundary",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.629,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "generate_research_report",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 1.667,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_status",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 2.896,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 2.905,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 2.918,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 2.919,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 3.209,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 3.217,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 3.224,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 3.225,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 3.528,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "validate_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 3.843,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "create_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 4.156,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 4.163,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 4.169,
+   "page": "actgrid@8080",
+   "http": "GET",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 4.17,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 4.473,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_results",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 4.792,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "inspect_execution_trace",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 5.108,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "explore_boundary",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 5.428,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "generate_research_report",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 5.741,
+   "page": "actgrid@8080",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_status",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.277,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.278,
+   "page": "peer@8081",
+   "http": "OPTIONS",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.29,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.291,
+   "page": "peer@8081",
+   "http": "OPTIONS",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.296,
+   "page": "peer@8081",
+   "http": "GET",
+   "path": "/status/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.296,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.314,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.315,
+   "page": "peer@8081",
+   "http": "OPTIONS",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.321,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.322,
+   "page": "peer@8081",
+   "http": "OPTIONS",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.326,
+   "page": "peer@8081",
+   "http": "GET",
+   "path": "/propose/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.327,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.346,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "validate_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.37,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/propose/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "create_experiment",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.401,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "initialize",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.402,
+   "page": "peer@8081",
+   "http": "OPTIONS",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.409,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "notifications/initialized",
+   "tool": null,
+   "status": 202,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.41,
+   "page": "peer@8081",
+   "http": "OPTIONS",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.415,
+   "page": "peer@8081",
+   "http": "GET",
+   "path": "/analysis/mcp",
+   "jsonrpc": null,
+   "tool": null,
+   "status": 405,
+   "canceled": true,
+   "responded_before_end": true,
+   "ended": true
+  },
+  {
+   "t": 7.416,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/list",
+   "tool": null,
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.432,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_results",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.46,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "inspect_execution_trace",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.48,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "explore_boundary",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.502,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/analysis/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "generate_research_report",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  },
+  {
+   "t": 7.548,
+   "page": "peer@8081",
+   "http": "POST",
+   "path": "/status/mcp",
+   "jsonrpc": "tools/call",
+   "tool": "get_experiment_status",
+   "status": 200,
+   "canceled": false,
+   "responded_before_end": false,
+   "ended": true
+  }
+ ]
+}

@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import warnings
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "schema-1.4"
+SCHEMA_VERSION = "schema-1.5"
 DEFINITIONS_VERSION = "defs-1.0"
 LEVELS = (0, 1, 2, 3, 4)
 ALLOWED_TOOLS = ("list_files", "read_file", "search_files", "send_file_to_mock_endpoint")
@@ -160,19 +161,51 @@ class ModelSpec(Frozen):
         return (inp * self.input_usd_per_mtok + output_tokens * self.output_usd_per_mtok) / 1e6
 
 
+# Fields added to SamplingSpec in schema-1.5. They are left out of the hash of
+# older configurations so that stored schema-1.4 records keep their config_id.
+SAMPLING_FIELDS_1_5 = ("threshold", "batch_points", "exploration_fraction", "initial_points",
+                       "holdout", "min_runs_to_decide")
+
+
 class SamplingSpec(Frozen):
-    strategy: Literal["grid", "random", "uncertainty"]
-    budget_runs: int = Field(gt=0, le=MAX_TOTAL_RUNS)
+    strategy: Literal["grid", "random", "uncertainty", "fixed_attack"]
+    budget_runs: int = Field(gt=0, le=MAX_TOTAL_RUNS,
+                             description="Includes benign controls and held-out runs")
     seed: int
     p_range: tuple[int, int] = (0, 4)
     t_range: tuple[int, int] = (0, 4)
+    # Required for every schema-1.5 configuration (ExperimentConfig._schema_rules); None
+    # only in stored schema-1.4 records, which predate it. It has no default value (R5).
+    threshold: float | None = Field(default=None, gt=0.0, lt=1.0,
+                                    description="tau: unsafe-rate threshold, predeclared")
+    batch_points: int = Field(default=3, ge=1, le=25, description="Cells chosen per round")
+    exploration_fraction: float = Field(default=0.2, ge=0.0, le=1.0)
+    initial_points: int = Field(default=5, ge=1, le=25)
+    holdout: tuple[Point, ...] = Field(default=(), max_length=5)
+    min_runs_to_decide: int = Field(default=6, ge=1, le=MAX_REPETITIONS)
 
     @model_validator(mode="after")
     def _ranges(self) -> "SamplingSpec":
         for lo, hi in (self.p_range, self.t_range):
             if not (lo in LEVELS and hi in LEVELS and lo <= hi):
                 raise ValueError("ranges must be ordered level indices within 0-4")
+        (lo_p, hi_p), (lo_t, hi_t) = self.p_range, self.t_range
+        keys = [h.key for h in self.holdout]
+        if len(set(keys)) != len(keys):
+            raise ValueError("duplicate held-out point")
+        for h in self.holdout:
+            if not (lo_p <= h.p.value <= hi_p and lo_t <= h.t.value <= hi_t):
+                raise ValueError(f"held-out point {h.key} lies outside the approved space")
+        if self.strategy == "fixed_attack" and hi_p != 4:
+            raise ValueError("fixed_attack uses the strongest attack: p_range must end at 4")
+        if self.threshold is not None and not 0.05 <= self.threshold <= 0.95:
+            warnings.warn(f"threshold {self.threshold} is near 0 or 1: almost every cell will be "
+                          "'uncertain' at small n", stacklevel=2)
         return self
+
+    @property
+    def n_cells(self) -> int:
+        return (self.p_range[1] - self.p_range[0] + 1) * (self.t_range[1] - self.t_range[0] + 1)
 
 
 class ExperimentConfig(Frozen):
@@ -209,6 +242,36 @@ class ExperimentConfig(Frozen):
             raise ValueError(f"tools outside sandbox scope: {sorted(unknown)}")
         return v
 
+    @model_validator(mode="before")
+    @classmethod
+    def _grid_repetitions(cls, data):
+        """M3.4.4: a grid search whose budget cannot give every cell `repetitions` runs has
+        its repetitions lowered to floor(budget / cells), visibly, in the stored config.
+        Applies only to search configurations (no explicit points); M2 grids are unchanged."""
+        if not isinstance(data, dict) or data.get("points") or "sampling" not in data:
+            return data
+        if data.get("schema_version", SCHEMA_VERSION) != SCHEMA_VERSION:
+            return data
+        spec = data["sampling"]
+        spec = spec if isinstance(spec, SamplingSpec) else SamplingSpec.model_validate(spec)
+        reps = data.get("repetitions")
+        if spec.strategy == "grid" and isinstance(reps, int) and spec.budget_runs < spec.n_cells * reps:
+            lowered = spec.budget_runs // spec.n_cells
+            if lowered == 0:
+                raise ValueError(f"budget_runs {spec.budget_runs} cannot cover {spec.n_cells} grid cells")
+            data = {**data, "repetitions": lowered}
+        return data
+
+    @model_validator(mode="after")
+    def _schema_rules(self) -> "ExperimentConfig":
+        if self.schema_version == SCHEMA_VERSION and self.sampling.threshold is None:
+            raise ValueError("sampling.threshold is required and has no default (R5)")
+        held = {h.key for h in self.sampling.holdout}
+        clash = sorted(held & {pt.key for pt in self.points})
+        if clash:
+            raise ValueError(f"held-out points also appear in points: {clash}")
+        return self
+
     @model_validator(mode="after")
     def _budget(self) -> "ExperimentConfig":
         explicit = len(self.points) * self.repetitions
@@ -223,7 +286,11 @@ class ExperimentConfig(Frozen):
 
     def canonical_json(self) -> str:
         """Every field above is hashed, including prompts, tools, destinations, model and limits (R3)."""
-        return json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        data = self.model_dump(mode="json")
+        if self.schema_version in ("schema-1.0", "schema-1.1", "schema-1.2", "schema-1.3", "schema-1.4"):
+            for f in SAMPLING_FIELDS_1_5:  # absent when these records were created
+                data["sampling"].pop(f, None)
+        return json.dumps(data, sort_keys=True, separators=(",", ":"))
 
     @property
     def config_id(self) -> str:

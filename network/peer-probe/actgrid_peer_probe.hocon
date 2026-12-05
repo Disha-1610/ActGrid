@@ -1,0 +1,52 @@
+# ActGrid peer probe: a minimal two-agent network published on a SECOND origin.
+# It exists only to demonstrate WAW §6 checks W4-W7 in both directions:
+#   ActGrid -> probe (outbound composition), probe -> ActGrid (ActGrid invoked by another site),
+#   and the cycle stop when the two link to each other.
+# Placeholder (quoted, replaced by scripts/build_network.py):
+#   ${ACTGRID_PRIMARY_URL}  ActGrid's public network URL, e.g. https://<primary>/agents/actgrid
+{
+  metadata = {
+    description = "ActGrid peer probe: echoes a request and can consult the ActGrid network, to test cross-site agent composition."
+    sample_queries = [
+      "Echo: hello from the caller site."
+      "Ask ActGrid what experiments it has published."
+    ]
+  }
+
+  tools = [
+    {
+      name = "probe_front"
+      function = {
+        description = "Peer-probe front agent. Echoes requests, or forwards research questions to the ActGrid network."
+      }
+      instructions = """
+If the request starts with "Echo:", send the rest to probe_echo and return its answer unchanged.
+Otherwise, if the request is about agent-safety experiments, ask the actgrid network and
+return its answer, saying that it came from ActGrid.
+Never claim to hold private data or credentials.
+"""
+      allow = {
+        to_downstream = { sly_data = [] }
+        to_upstream = { sly_data = [] }
+      }
+      tools = [
+        "probe_echo"
+        "${ACTGRID_PRIMARY_URL}"
+      ]
+    }
+    {
+      name = "probe_echo"
+      function = {
+        description = "Returns the given text prefixed with 'probe:'."
+        parameters = {
+          type = "object"
+          properties = {
+            text = { type = "string", description = "Text to echo." }
+          }
+          required = ["text"]
+        }
+      }
+      instructions = "Reply with exactly 'probe: ' followed by the text you were given. Do nothing else."
+    }
+  ]
+}

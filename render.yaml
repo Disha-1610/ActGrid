@@ -1,0 +1,56 @@
+# ActGrid API and MCP service on Render (implementation plan M5.4.3). PREPARED, NOT DEPLOYED:
+# deployment needs the researcher's separate authorisation (docs/deployment.md §1).
+#
+# Profile "public-proposals" (default here): visitors and agents may validate and propose (quotas,
+# public budget limits); only the researcher's token approves; the hosted service runs SCRIPTED
+# dry runs only, so no paid experiment can run on the host. Live experiments run locally (M3) and
+# are published with scripts/export_published.py into published/.
+# Fallback profile "read-only": set ACTGRID_READ_ONLY=1 (every write route and write tool -> 403).
+#
+# Secrets are never stored here (sync: false = entered in the Render dashboard).
+services:
+  - type: web
+    name: actgrid-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install ".[api]"
+    startCommand: uvicorn api.main:create_app --factory --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ACTGRID_RUNS_ROOT
+        value: published
+      - key: ACTGRID_EXECUTION_MODE
+        value: scripted
+      - key: ACTGRID_READ_ONLY
+        value: "0"
+      - key: ACTGRID_ALLOWED_ORIGINS          # the primary site only: may send the researcher token
+        sync: false                           # e.g. https://actgrid.pages.dev
+      - key: ACTGRID_RESEARCHER_TOKEN         # at least 32 random characters
+        sync: false
+      - key: ACTGRID_TRUST_FORWARDED_FOR      # Render's proxy sets X-Forwarded-For (quota keys)
+        value: "1"
+      # Default-model proxy (decision Q1). "mock" until paid or quota-consuming inference is approved.
+      - key: ACTGRID_PROXY_MODE
+        value: mock
+      - key: ACTGRID_PROXY_MODEL               # must equal build_network.py --agent-model
+        sync: false
+      - key: ACTGRID_PROXY_UPSTREAM            # https only, e.g. https://openrouter.ai/api/v1
+        sync: false
+      - key: ACTGRID_PROXY_KEY                 # publisher key; never sent to browsers
+        sync: false
+      - key: ACTGRID_PROXY_DAILY_CAP_USD
+        value: "0.50"
+      - key: ACTGRID_PROXY_INPUT_USD_PER_MTOK  # positive prices are required even for a free model:
+        value: "0.10"                          # they make the daily cap bound the request volume
+      - key: ACTGRID_PROXY_OUTPUT_USD_PER_MTOK
+        value: "0.40"
+      - key: ACTGRID_PROXY_PER_MINUTE
+        value: "10"
+      - key: ACTGRID_PROXY_PER_DAY
+        value: "200"
+      - key: ACTGRID_PROXY_MAX_TOKENS
+        value: "1024"

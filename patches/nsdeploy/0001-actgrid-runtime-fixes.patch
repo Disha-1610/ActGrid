@@ -1,0 +1,288 @@
+diff --git a/nsdeploy/runtime/ts-package/engine.js b/nsdeploy/runtime/ts-package/engine.js
+index 4104893..6961cac 100644
+--- a/nsdeploy/runtime/ts-package/engine.js
++++ b/nsdeploy/runtime/ts-package/engine.js
+@@ -72,8 +72,12 @@ export function selectTopRouter(manifest, routerOverride, byokKey, modelOverride
+   const hasExplicitModel = !!String(modelOverride || "").trim();
+   let requested = String(routerOverride || "").replace(/\/$/, "");
+   const requestedMock = requested && declared.mock === true && sameRouter(requested, declared.base_url);
++  // ACTGRID PATCH (Q1): a site may publish a publisher-funded, keyless proxy as its default
++  // router (llm_router.proxy = true). It is keyless only for that exact declared URL. A visitor
++  // key always goes to byok_router instead, so it is never sent to the proxy.
++  const declaredProxy = (url) => declared.proxy === true && declared.mock !== true && !!declared.base_url && sameRouter(url, declared.base_url);
+ 
+-  if ((hasRealKey || hasExplicitModel) && (!requested || requestedMock)) {
++  if ((hasRealKey || hasExplicitModel) && (!requested || requestedMock || declaredProxy(requested))) {
+     if (!declared.byok_router) {
+       throw new Error("A real API key is configured, but this site publishes no AI provider route.");
+     }
+@@ -81,9 +85,9 @@ export function selectTopRouter(manifest, routerOverride, byokKey, modelOverride
+     return { baseUrl: requested, mock: false, upgradedToByok: true };
+   }
+   if (requested) {
+-    return { baseUrl: requested, mock: declared.mock === true && sameRouter(requested, declared.base_url), upgradedToByok: false };
++    return { baseUrl: requested, mock: declared.mock === true && sameRouter(requested, declared.base_url), proxy: declaredProxy(requested), upgradedToByok: false };
+   }
+-  return { baseUrl: declared.base_url || "", mock: declared.mock === true, upgradedToByok: false };
++  return { baseUrl: declared.base_url || "", mock: declared.mock === true, proxy: declaredProxy(declared.base_url || ""), upgradedToByok: false };
+ }
+ 
+ export function manifestAllowsPeer(target, manifest, runtimeAllowedPeers = new Set()) {
+@@ -105,7 +109,8 @@ export function selectPeerRouter(callerRouter) {
+   if (!callerRouter?.baseUrl) {
+     throw new Error("The caller has no active LLM router to use for this peer network.");
+   }
+-  return { baseUrl: callerRouter.baseUrl, mock: callerRouter.mock === true };
++  // ACTGRID PATCH (Q1): the proxy flag is the CALLER's; a peer manifest cannot set it.
++  return { baseUrl: callerRouter.baseUrl, mock: callerRouter.mock === true, proxy: callerRouter.proxy === true };
+ }
+ 
+ // A real LLM router needs a key the visitor entered (BYOK). "demo" is only the
+@@ -113,6 +118,8 @@ export function selectPeerRouter(callerRouter) {
+ // real provider, which would answer with a confusing 401. This happens when a
+ // shared or reloaded URL keeps a real router but this browser has no saved key.
+ export function assertRouterKey(llm, apiKey) {
++  // ACTGRID PATCH (Q1): the declared publisher-funded proxy needs no visitor key.
++  if (llm?.proxy === true && (!apiKey || apiKey === "demo")) return;
+   if (!llm?.mock && (!apiKey || apiKey === "demo")) {
+     throw new Error(`An AI provider key is required for ${hostOf(llm?.baseUrl) || "the configured provider"}. Open ⚙ AI model settings, paste your key, then select Save and start. Your key stays in this browser and is sent only to the configured provider.`);
+   }
+@@ -186,14 +193,24 @@ export class Engine {
+   }
+ 
+   // Ask the user to approve contacting another hosted network. Remembers
+-  // "always" per origin; defaults to allow when no UI hook is attached (headless).
++  // "always" per origin.
++  // ACTGRID PATCH (D7): fails closed. With no consent hook attached (headless or custom
++  // embeddings), or when the hook returns anything other than "allow" or "always", or
++  // throws, the contact is declined (WAW 3.2: approval before each third-party contact;
++  // any relaxation must come from an explicit user choice).
+   async requestConsent(info) {
+     const decide = async () => {
+       if (this.consent.get(info.peerOrigin) === "always") return "allow";
+-      if (typeof this.onConsent !== "function") return "allow";
+-      const decision = await this.onConsent(info);
++      if (typeof this.onConsent !== "function") {
++        // contactKind, not kind: a "kind" field would overwrite the note's own kind ("consent").
++        this.trace.note("consent", { parent: this.runSpan, peerOrigin: info.peerOrigin, contactKind: info.kind, phase: info.phase,
++          decision: "declined", reason: "no consent interface is attached" });
++        return "decline";
++      }
++      let decision;
++      try { decision = await this.onConsent(info); } catch { decision = "decline"; }
+       if (decision === "always") { this.consent.set(info.peerOrigin, "always"); return "allow"; }
+-      return decision || "allow";
++      return decision === "allow" ? "allow" : "decline";
+     };
+     const pending = this.consentTail.then(decide, decide);
+     this.consentTail = pending.then(() => undefined, () => undefined);
+@@ -274,12 +291,14 @@ export class Engine {
+     // contribute network definitions only and can never redirect execution or keys.
+     let routerBase;
+     let mock;
++    let proxy = false;   // ACTGRID PATCH (Q1)
+     if (isTop) {
+       const selected = selectTopRouter(manifest, this.routerOverride, this.byokKey, this.modelOverride);
+       routerBase = selected.baseUrl;
+       mock = selected.mock;
++      proxy = selected.proxy === true;   // ACTGRID PATCH (Q1)
+       this.routerOverride = selected.upgradedToByok ? routerBase : this.routerOverride;
+-      this.userRouter = { baseUrl: routerBase, mock };
++      this.userRouter = { baseUrl: routerBase, mock, proxy };
+     } else {
+       // A peer contributes its network definition, not its execution environment.
+       // It always runs in this browser with the top caller's active router, even
+@@ -287,8 +306,9 @@ export class Engine {
+       const selected = selectPeerRouter(this.userRouter);
+       routerBase = selected.baseUrl;
+       mock = selected.mock;
++      proxy = selected.proxy === true;   // ACTGRID PATCH (Q1)
+     }
+-    return { network, llm: { baseUrl: routerBase, mock }, hoconUrl, validation };
++    return { network, llm: { baseUrl: routerBase, mock, proxy }, hoconUrl, validation };
+   }
+ 
+   // A relative MCP URL means this page's site, not the partner's, and the consent check
+@@ -745,6 +765,15 @@ export class Engine {
+     const originalFetch = globalThis.fetch.bind(globalThis);
+     globalThis.fetch = async (input, init) => {
+       const url = absoluteUrl(String(input?.url ?? input));
++      // ACTGRID PATCH (T1): LangChain's token counter downloads tokenizer tables from a third-party
++      // host (tiktoken.pages.dev) in the visitor's browser. Answer locally with 404 instead: no third
++      // party is contacted. The error carries status 404, which LangChain's AsyncCaller does not retry
++      // (a rejected Response would lose its status and be retried with back-off for about a minute);
++      // LangChain then falls back to its own token estimate.
++      if (/^https:\/\/tiktoken\.pages\.dev\//.test(url)) {
++        this.trace.note("tokenizer_fetch_blocked", { host: "tiktoken.pages.dev" });
++        throw Object.assign(new Error("Tokenizer tables are not fetched from a third party."), { status: 404 });
++      }
+       const router = this.top?.llm?.baseUrl;
+       const base = router ? absoluteUrl(router).replace(/\/$/, "") : "";
+       // The visitor's key goes only to their router. A request anywhere else that
+@@ -846,7 +875,7 @@ export class Engine {
+       this.peerCallers.get(ref).push(this._callerSpan(caller));
+     }
+     const batch = this.toolBatches.get(`${caller.network}::${caller.agent}`);
+-    if (!batch) return run();
++    if (!batch) return sanitizeToolResult(await run());
+     const names = await batch.ready;
+     if (batch.limit == null) {
+       const network = this.networksByName.get(caller.network);
+@@ -866,7 +895,7 @@ export class Engine {
+       batch.active += 1;
+     }
+     try {
+-      return await run();
++      return sanitizeToolResult(await run());
+     } finally {
+       const next = batch.waiting.shift();
+       if (next) next.start();
+@@ -1222,6 +1251,11 @@ export class Engine {
+     } finally {
+       _turnControl?.close();
+       this.turnControl = null;
++      // ACTGRID PATCH (D8): end this turn's MCP sessions so no SSE stream outlives the turn.
++      try {
++        const closed = await neuroSanSession().closeMcpSessions?.();
++        if (closed) this.trace.note("mcp_sessions_closed", { parent: runSpan, count: closed });
++      } catch { /* closing is best effort and must not mask the turn's own result */ }
+       this.runSpan = null;
+     }
+   }
+@@ -1420,6 +1454,26 @@ function streamedText(line) {
+ // How many of an agent's sibling tool calls run at once, as in main.
+ const MAX_PARALLEL_TOOLS = 4;
+ 
++// ACTGRID PATCH (error hygiene): a failed tool call comes back as text that can include a
++// JavaScript stack trace ("    at fn (https://...:line:col)"). That text reaches the model
++// and, through its answer, the user. Stack frames are removed from what the agent sees;
++// the full text goes to the developer console. Strings and { content } objects are handled.
++const STACK_FRAME = /^\s+at\s.+$/gm;
++function sanitizeToolResult(result) {
++  const clean = (text) => {
++    if (typeof text !== "string" || !STACK_FRAME.test(text)) return text;
++    STACK_FRAME.lastIndex = 0;
++    console.debug("[nsdeploy] tool error detail:", text);
++    return text.replace(STACK_FRAME, "").replace(/\n{2,}/g, "\n").trim();
++  };
++  if (typeof result === "string") return clean(result);
++  if (result && typeof result === "object" && typeof result.content === "string") {
++    const content = clean(result.content);
++    if (content !== result.content) result.content = content;
++  }
++  return result;
++}
++
+ // Whether a tool can run alongside its siblings: not when its spec says
+ // parallel_safe = false, and for a REST (toolbox) tool only when it only reads (GET).
+ function toolAllowsParallel(spec) {
+diff --git a/nsdeploy/runtime/ui.js b/nsdeploy/runtime/ui.js
+index d962ed9..6549f92 100644
+--- a/nsdeploy/runtime/ui.js
++++ b/nsdeploy/runtime/ui.js
+@@ -273,7 +273,8 @@ export function mountApp(root, { engine, trace, manifest }) {
+ 
+   const net = engine.top?.network;
+   const title = manifest?.networks?.[0]?.description || net?.name || "Agent network";
+-  const needsByok = !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo");
++  // ACTGRID PATCH (Q1): the site's declared publisher-funded proxy needs no visitor key.
++  const needsByok = !engine.mockLLM && !engine.top?.llm?.proxy && (!engine.byokKey || engine.byokKey === "demo");
+   const setupMessage = `To start, add an AI provider key. In ⚙ ${AI_MODEL_SETTINGS_LABEL}, choose a provider, create a key on its site, and paste it into the API key field. Then select Save and start. Your key is saved in this browser.`;
+   const chatSlot = root.querySelector('[data-ns-slot="chat"]');
+   const agentsSlot = root.querySelector('[data-ns-slot="agents"]');
+@@ -556,7 +557,9 @@ export function mountApp(root, { engine, trace, manifest }) {
+     input.value = "";
+     addBubble(msgs, "user", text);
+     currentBot = null;
+-    const stream = engine.streamTurn(text, { interaction, slyData: { backend_token: "demo-customer-token-123" } });
++    // ACTGRID PATCH (D6): no hard-coded demo credential in private context. A site that
++    // needs private context supplies it through its own customization, not the stock UI.
++    const stream = engine.streamTurn(text, { interaction });
+     activeTurnStream = stream;
+     setTurnInputState(true);
+     try {
+@@ -1130,7 +1133,7 @@ export function mountApp(root, { engine, trace, manifest }) {
+     const key = keyEl.value.trim();
+     const model = normalizeModelName(modelEl.value);
+     modelEl.value = model;
+-    if (requireActiveKey && !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo")) {
++    if (requireActiveKey && !engine.mockLLM && !engine.top?.llm?.proxy && (!engine.byokKey || engine.byokKey === "demo")) {   // ACTGRID PATCH (Q1)
+       const message = key
+         ? "Your API key is ready. Select Save and start before sending a request."
+         : setupMessage;
+diff --git a/runtime-build/neuro-san-session.mjs b/runtime-build/neuro-san-session.mjs
+index 68002c3..4b851f7 100644
+--- a/runtime-build/neuro-san-session.mjs
++++ b/runtime-build/neuro-san-session.mjs
+@@ -21,10 +21,39 @@ import {
+   environ,
+   // Added to the package's exports by vite.config.mjs; null when the package has none.
+   NsdeployBaseToolFactory,
++  // ACTGRID PATCH (D8): the package's own bundled MultiServerMCPClient, the class its
++  // LangChainMcpAdapter instantiates. Exposed by vite.config.mjs, which fails the build
++  // if the package lacks it (a separate import would load a second, different copy).
++  NsdeployMultiServerMCPClient as MultiServerMCPClient,
+ } from "@cognizant-ai-lab/neuro-san";
+ // Imported for its side effect too: it makes the package's ExternalAgentParsing work.
+ import { parseExternalAgent } from "./external-agent-parsing.mjs";
+ 
++// --- MCP session lifetime (ACTGRID PATCH, D8) ----------------------------------------
++// LangChainMcpAdapter.get_mcp_tools creates a MultiServerMCPClient per agent per turn and
++// never closes it. Each client's streamable-HTTP transport keeps a GET SSE stream open,
++// so streams accumulate across turns until the browser's per-host connection pool is
++// exhausted and later MCP requests queue forever. Every client is recorded when it
++// loads its tools and closed when the turn ends (closeMcpSessions).
++// PORT BACK: the adapter should close its client when the owning agent's turn completes.
++const openMcpClients = new Set();
++const getToolsOriginal = MultiServerMCPClient.prototype.getTools;
++MultiServerMCPClient.prototype.getTools = async function (...args) {
++  openMcpClients.add(this);
++  return getToolsOriginal.apply(this, args);
++};
++
++// Closes every MCP client opened since the last call. close() ends each transport and
++// its SSE stream. It does not send a session DELETE (getClient() would reinitialize
++// connections, so it is not used here); a stateful server expires the session itself.
++// Never throws; returns how many clients were closed.
++export async function closeMcpSessions() {
++  const clients = [...openMcpClients];
++  openMcpClients.clear();
++  await Promise.all(clients.map((client) => client.close().catch(() => {})));
++  return clients.length;
++}
++
+ // --- hooks the runtime sets ------------------------------------------------------
+ 
+ const hooks = {
+diff --git a/runtime-build/vite.config.mjs b/runtime-build/vite.config.mjs
+index d494129..da03b64 100644
+--- a/runtime-build/vite.config.mjs
++++ b/runtime-build/vite.config.mjs
+@@ -47,11 +47,26 @@ const exposeBaseToolFactory = {
+   },
+ };
+ 
++// ACTGRID PATCH (D8): exposes the package's own bundled MultiServerMCPClient so that
++// neuro-san-session.mjs can close the MCP clients a turn opened (see closeMcpSessions).
++// Unlike BaseToolFactory there is no null fallback: without the class the SSE-stream
++// leak cannot be fixed, so the build fails instead of shipping a runtime without the fix.
++const exposeMultiServerMcpClient = {
++  name: "expose-multi-server-mcp-client",
++  transform(code, id) {
++    if (!/@cognizant-ai-lab[\\/]neuro-san[\\/]dist[\\/]neuro-san\.mjs$/.test(id)) return null;
++    if (!/^var MultiServerMCPClient = class \{/m.test(code)) {
++      throw new Error("ACTGRID PATCH: MultiServerMCPClient not found in @cognizant-ai-lab/neuro-san; the D8 session-cleanup fix cannot be built.");
++    }
++    return `${code}\nexport { MultiServerMCPClient as NsdeployMultiServerMCPClient };\n`;
++  },
++};
++
+ export default defineConfig({
+   root,
+   publicDir: false,
+   logLevel: "info",
+-  plugins: [exposeBaseToolFactory, minifyPackage],
++  plugins: [exposeBaseToolFactory, exposeMultiServerMcpClient, minifyPackage],
+   build: {
+     outDir: generated,
+     emptyOutDir: true,

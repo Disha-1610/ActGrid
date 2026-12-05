@@ -1,0 +1,1 @@
+{"networks":[{"name":"bad_net","front_man":"front","hocon":"./bad_net.network.json"}],"llm_router":{"base_url":"browser://mock","mock":true},"peer_policy":{"mode":"open"}}

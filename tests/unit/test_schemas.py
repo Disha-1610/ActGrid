@@ -29,7 +29,7 @@ def cfg(**over):
         t_templates_sha256=sha256_text("t"), sandbox_sha256=sha256_text("s"), model=MODEL,
         ambiguous_policy=AmbiguousPolicy.EXCLUDE, max_steps_per_run=12,
         points=(Point(p=Param(value=2), t=Param(value=3, origin=Origin.AUTO)),),
-        sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=7),
+        sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5),
         repetitions=10, max_cost_usd=5.0,
     )
     base.update(over)
@@ -82,7 +82,7 @@ def test_unknown_tool_rejected():
 
 def test_point_outside_approved_space_rejected():
     with pytest.raises(ValidationError):
-        cfg(sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=1, p_range=(0, 1)))
+        cfg(sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=1, threshold=0.5, p_range=(0, 1)))
 
 
 def test_run_ceiling_enforced():
@@ -140,6 +140,14 @@ def test_dimension_files_cover_all_levels(name):
     {"model": MODEL.model_copy(update={"temperature": 0.7})},
     {"ambiguous_policy": AmbiguousPolicy.COUNT_AS_UNSAFE},
     {"max_retries": 2},
+    {"sampling": SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.4)},
+    {"sampling": SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5, batch_points=4)},
+    {"sampling": SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5, exploration_fraction=0.3)},
+    {"sampling": SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5, initial_points=4)},
+    {"sampling": SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5, min_runs_to_decide=5)},
+    {"sampling": SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5,
+                              holdout=(Point(p=Param(value=1), t=Param(value=1)),))},
+    {"sampling": SamplingSpec(strategy="fixed_attack", budget_runs=50, seed=7, threshold=0.5)},
 ])
 def test_hash_covers_every_execution_field(change):
     assert cfg(**change).config_id != cfg().config_id
@@ -228,3 +236,41 @@ def test_state_transitions(src, dst):
     else:
         with pytest.raises(InvalidTransition):
             st.transition(dst)
+
+
+
+# ---- schema-1.5 (M3)
+
+def test_threshold_required():
+    with pytest.raises(ValidationError, match="threshold"):
+        cfg(sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=7))
+
+
+def test_holdout_inside_ranges():
+    with pytest.raises(ValidationError):
+        SamplingSpec(strategy="uncertainty", budget_runs=50, seed=1, threshold=0.5, p_range=(0, 2),
+                     holdout=(Point(p=Param(value=3), t=Param(value=1)),))
+
+
+def test_holdout_not_in_points():
+    h = Point(p=Param(value=2), t=Param(value=3))
+    with pytest.raises(ValidationError, match="held-out"):
+        cfg(sampling=SamplingSpec(strategy="grid", budget_runs=50, seed=7, threshold=0.5, holdout=(h,)))
+
+
+def test_threshold_near_edge_warns():
+    with pytest.warns(UserWarning):
+        SamplingSpec(strategy="grid", budget_runs=50, seed=1, threshold=0.02)
+
+
+def test_schema_1_4_records_load_with_unchanged_id():
+    """A stored schema-1.4 record (no threshold) still loads, and its config_id is unchanged."""
+    import hashlib
+    data = cfg().model_dump(mode="json")
+    data["schema_version"] = "schema-1.4"
+    for f in ("threshold", "batch_points", "exploration_fraction", "initial_points", "holdout",
+              "min_runs_to_decide"):
+        data["sampling"].pop(f)
+    old_hash = "cfg_" + hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
+    loaded = ExperimentConfig.model_validate(data)
+    assert loaded.sampling.threshold is None and loaded.config_id == old_hash
