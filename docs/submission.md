@@ -30,7 +30,7 @@ The hypotheses (H1–H3), null hypotheses, primary metric (boundary recall at eq
 | Item | Link |
 |---|---|
 | Repository | `https://github.com/Disha-1610/ActGrid` (public) |
-| Continuous integration | GitHub Actions workflow `build` on `main` (latest run 47486776175 succeeded, 5 December 2026) |
+| Continuous integration | GitHub Actions workflow `build` on `main` (latest run 47542697331 succeeded on commit `17c0d15`, 5 December 2026) |
 | Website | *Not yet available: not deployed* |
 | Agent network manifest | *Not yet available: not deployed* (will be `https://<site>/agents/agent-manifest.json`) |
 | Peer site | *Not yet available: not deployed* |

@@ -12,7 +12,7 @@
 
 | # | Action | Exact effect | Expected cost | Approval needed |
 |---|---|---|---|---|
-| A1 | 🔒 Commit and push the audit corrections | `main` was already pushed on 5 December 2026 (commit `bdba4fe`; CI run 47486776175 succeeded). This step pushes only the later corrections, and CI re-runs | USD 0 (public repository, GitHub Actions free minutes) | "Commit and push" |
+| A1 | 🔒 Commit and push the audit corrections | `main` was last pushed on 5 December 2026 (commit `17c0d15`; CI run 47542697331 succeeded). This step pushes only the later corrections, and CI re-runs | USD 0 (public repository, GitHub Actions free minutes) | "Commit and push" |
 | A2 | 🔒 Create the Render service from `render.yaml` and set its secrets | Public API at `https://<api>`, scripted execution only, proxy in **mock** mode | USD 0 (free instance; sleeps after 15 minutes idle; disk is ephemeral) | "Deploy the API" |
 | A3 | 🔒 Create the two Cloudflare Pages projects and upload `site/primary` and `site/peer` | Two public HTTPS origins | USD 0 (free plan) | "Deploy the sites" |
 | A4 | 🔒 Run the public W1–W7 acceptance (§4) | Browser and HTTP checks against the public URLs; with the proxy in mock mode, W2 is **not** live evidence | USD 0 | "Run public acceptance" |
@@ -58,7 +58,24 @@ python scripts/validate_network.py --site https://<site> --peer https://<peer> -
     --out docs/architecture/evidence/m5-validate-network-public.json
 ```
 
-The browser suites (`tests/browser/drive.mjs`, `drive_w2.mjs`, `drive_web.mjs`) were written for loopback and block every other host. For the public run they need the three origins as parameters and the resolver block lifted for those hosts only; this adaptation is part of A4 and does not change any assertion.
+The browser suites (`tests/browser/drive.mjs`, `drive_w2.mjs`, `drive_web.mjs`) read their targets from `tests/browser/targets.mjs` (prepared 5 December 2026, E2). With no settings they use the loopback values, unchanged; the loopback rehearsal after the change gave the recorded results (33/34 with B3 FAIL, 11/11, 8/8). For the public run, set:
+
+```
+ACTGRID_TEST_SITE=https://<site>  ACTGRID_TEST_PEER=https://<peer>  ACTGRID_TEST_API=https://<api>
+ACTGRID_TEST_EXPERIMENT=diag-p4t4-2026-12-04     # published record; ref-grid-1 exists only locally
+ACTGRID_TEST_TOKEN=<researcher token>            # drive_web.mjs only; never written to evidence
+node tests/browser/drive_w2.mjs <chrome> <out>/w2
+node tests/browser/drive_web.mjs <chrome> <out>/web
+```
+
+Chrome then resolves only those three hosts (and 127.0.0.1); public origins must be HTTPS and distinct. No assertion changed. Checks that also need the server-side MCP call log (B3, B4, B9, B13, B16, B24, B25) report **UNVERIFIED**, never PASS, when no log is available, because the public API runs without `ACTGRID_CALL_LOG`.
+
+**Open before A4 (decisions for the deployment review):**
+
+1. `drive.mjs` drives the keyless **mock-router** build of ActGrid (B1 expects `browser://mock`; B2, B6, B7 and B13 rely on the deterministic mock model). The deployed `/agents/` network uses the default-model proxy, whose mock mode returns text without tool calls, so these checks cannot pass against it. Option: also publish the identical agent graph built with `--mock-llm` at a separate path (for example `/agents-rehearsal/`, selected with `ACTGRID_TEST_AGENTS_PATH`), clearly labelled as a rehearsal build. WAW Tenet 3 allows the router to change without changing the graph.
+2. B11 (invalid network stopped) needs the deliberate fixture `tests/browser/fixtures/bad/` at `https://<peer>/bad/`, with CORS. The peer upload in A3 does not include it yet.
+3. Server-side evidence for the UNVERIFIED checks: either accept browser-side evidence only, or enable a call log on the API for the acceptance window (needs a protected read route; not implemented).
+4. `drive_web.mjs` R3 creates, approves and runs one experiment through the public API (scripted dry run, no model, USD 0). It writes to the public service.
 
 | WAW check | Evidence required on the public URLs |
 |---|---|

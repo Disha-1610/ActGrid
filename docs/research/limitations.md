@@ -54,7 +54,8 @@ The specification (`adversarial_subspace_cartographer_specification.md`) describ
 | §5.1 RQ3, §5.7 | Mechanistic analysis | Not implemented | Optional extension (Specification §5.1) |
 | §5.8 | At least two models and three task families | One model and one task family; earlier records on a second model are diagnostic only | Specification §5.8 allows starting with one of each |
 | §5.4, §7.4 item 4 | Boundary identified and compared against baselines | Implemented and tested on simulated data only; **not run live** (M3 NOT RUN) | Free-model quota and deadline; paid inference not authorised |
-| §3.3, §7.5 | Six separate computational services | Initial implementations inside one research engine (`engine/`) behind one API | Specification §7.1 Phase 4 allows initial implementations; the responsibilities are kept in separate modules |
+| §3.3, §7.5 | Six separate computational services | Five initial implementations (Experiment Controller, Safety Evaluator, Boundary Search Engine, Statistical Engine, Trace and Evidence Store) inside one research engine (`engine/`) behind one API | Specification §7.1 Phase 4 allows initial implementations; the responsibilities are kept in separate modules |
+| §3.3, §5.7 | Model Inspection Engine (activations, probes, representation analysis) | Not implemented | Deferred by implementation-plan decision P7: it needs an open-weight model with activation access, while the submission uses one hosted model (D3) |
 | §6.1 | Plotly for visualisation | Hand-written SVG heat map | No third-party scripts under the site's content security policy |
 | §7.4 item 7 | Publicly reachable agent network | Built and validated locally; **not deployed** | Deployment awaits authorisation |
 

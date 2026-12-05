@@ -21,11 +21,12 @@
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import path from "node:path";
+import { PEER, API, PROXY_SITE, RESOLVER_RULES, under, allowedUrl, describeTargets } from "./targets.mjs";
 
 const [, , chromePath, outDir] = process.argv;
-const SITE = "http://127.0.0.1:8082/agents/";
-const PEER_BASE = "http://127.0.0.1:8081/agents";
-const PROXY = "http://127.0.0.1:9001/llm/v1";
+const SITE = PROXY_SITE + "/agents/";
+const PEER_BASE = PEER + "/agents";
+const PROXY = API + "/llm/v1";
 const DUMMY_KEY = "sk-actgrid-rehearsal-NOT-A-REAL-KEY-0000000000";
 const CMD_TIMEOUT = 30_000, TURN_TIMEOUT = 90_000, PORT = 9338;
 mkdirSync(outDir, { recursive: true });
@@ -37,7 +38,7 @@ const chrome = spawn(chromePath, [
   "--disable-component-update", "--disable-sync", "--disable-default-apps", "--disable-extensions",
   "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only",
   "--disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication",
-  "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+  RESOLVER_RULES,
   "about:blank",
 ], { stdio: "ignore" });
 
@@ -102,7 +103,7 @@ const PEER_COMPILE = `(async () => {
   const r = await e._compile(${JSON.stringify(PEER_BASE)}, manifest, manifest.networks[0], { isTop: false });
   return { peerDeclared: manifest.llm_router, compiledLlm: r.llm, network: r.network?.name ?? null };
 })()`;
-const PROXY_STATUS = `(async () => (await fetch("http://127.0.0.1:9001/api/proxy/status")).json())()`;
+const PROXY_STATUS = `(async () => (await fetch(${JSON.stringify(API + "/api/proxy/status")})).json())()`;
 
 const reqsSince = (n, pred = () => true) => [...requests.values()].filter((r) => r.n >= n && pred(r));
 const carriesKey = (r) => JSON.stringify([r.headers, r.extraHeaders, r.postData, r.url]).includes(DUMMY_KEY);
@@ -164,7 +165,7 @@ async function main() {
   await sleep(500);
   const turnReqs = reqsSince(n);
   const toProvider = turnReqs.filter((r) => r.url.startsWith("https://api.openai.com/"));
-  const toProxy = turnReqs.filter((r) => r.url.startsWith("http://127.0.0.1:9001/llm/"));
+  const toProxy = turnReqs.filter((r) => r.url.startsWith(API + "/llm/"));
   check("K2", "BYOK model request goes to api.openai.com (blocked from leaving loopback), none to the proxy",
         toProvider.length > 0 && toProxy.length === 0,
         { provider: toProvider.map((r) => `${r.method} ${r.url} ${r.failed || r.status}`), proxy: toProxy.length, turnError: t2.error?.slice(0, 160) });
@@ -174,14 +175,14 @@ async function main() {
   check("K4", "peer compiled into the BYOK session gets the caller's router; the peer manifest cannot change it",
         /api\.openai\.com/.test(k4.compiledLlm?.baseUrl || "") && k4.compiledLlm?.proxy === false && !JSON.stringify(k4).includes(DUMMY_KEY), k4);
   const href = await A.evaluate("location.href");
-  const B = await openPage("http://127.0.0.1:8081/agents/", "peer@8081");
+  const B = await openPage(PEER + "/agents/", "peer@8081");
   const peerStore = await B.evaluate(`JSON.stringify({ l: Object.entries(localStorage), s: Object.entries(sessionStorage), c: document.cookie })`);
   check("K5", "key absent from the peer origin's storage and from the page URL", !peerStore.includes(DUMMY_KEY) && !href.includes(DUMMY_KEY),
         { peerStorageBytes: peerStore.length, href });
   const status2 = await A.evaluate(PROXY_STATUS);
   check("K6", "the proxy saw no traffic during the BYOK turn", JSON.stringify(status2.today ?? status2) === JSON.stringify(status1.today ?? status1),
         { beforeKeyless: status0, beforeByok: status1, afterByok: status2 });
-  const offLoopback = [...requests.values()].filter((r) => !/^(http:\/\/127\.0\.0\.1[:/]|data:|blob:|about:|chrome)/.test(r.url));
+  const offLoopback = [...requests.values()].filter((r) => !allowedUrl(r.url));
   check("L1", "nothing reached a non-loopback host (the only attempt, api.openai.com, failed to resolve)",
         offLoopback.every((r) => r.failed && r.url.startsWith("https://api.openai.com/")), offLoopback.map((r) => `${r.url} ${r.failed || r.status}`));
 }
@@ -190,7 +191,7 @@ let code = 0;
 try { await main(); } catch (e) { console.log("SUITE ERROR", e.stack || e); code = 2; }
 const fails = results.filter((r) => r.status !== "PASS").length;
 console.log(`\nPASS ${results.length - fails}  FAIL ${fails}`);
-writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "w2-w5-browser-v1", results, console: consoleLog,
+writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "w2-w5-browser-v1", targets: describeTargets(), results, console: consoleLog,
   requests: [...requests.values()].map((r) => ({ ...r, headers: undefined, extraHeaders: undefined, postData: r.postData ? `${r.postData.length} bytes` : "" })) }, null, 2));
 try { ws?.close(); } catch {}
 chrome.kill();

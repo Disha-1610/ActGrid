@@ -17,7 +17,10 @@ import { fileURLToPath } from "node:url";
 
 const [, , chromePath, outDir, stubLogArg] = process.argv;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const STUB_LOG = stubLogArg || path.join(HERE, "calls.jsonl");
+import { SITE, PEER, API, PUBLIC, AGENTS_PATH, EXPERIMENT, RESOLVER_RULES, under, hostOf, allowedUrl, describeTargets } from "./targets.mjs";
+// Server-side MCP call log (ACTGRID_CALL_LOG on the API, or the stub). A public deployment has none unless one is
+// passed explicitly; checks that need it then report UNVERIFIED, never PASS (no assertion is weakened).
+const STUB_LOG = stubLogArg || (PUBLIC ? null : path.join(HERE, "calls.jsonl"));
 const MARK = "[actgrid-harness]";
 const DEMO = "demo-customer-token-123";      // value the shipped ui.js injects (finding R1.1, D6)
 const CMD_TIMEOUT = 30_000;                  // any single DevTools command
@@ -33,7 +36,7 @@ const chrome = spawn(chromePath, [
   "--disable-component-update", "--disable-sync", "--disable-default-apps", "--disable-extensions",
   "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--metrics-recording-only",
   "--disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication",
-  "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+  RESOLVER_RULES,
   "about:blank",
 ], { stdio: "ignore" });
 
@@ -47,11 +50,15 @@ const net = new Map(); // requestId -> {page, method, url, postData, status, fai
 let evSeq = 0;
 const marks = []; // harness marks from the page: {seq, page, type, ...}
 const check = (id, label, ok, detail, status) => {
-  const s = status || (ok ? "PASS" : "FAIL");
+  const s = status || (ok === null ? "UNVERIFIED" : ok ? "PASS" : "FAIL");
   results.push({ id, label, status: s, detail });
   console.log(`${s.padEnd(8)} ${id.padEnd(5)} ${label}${detail !== undefined ? "  -> " + String(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 300) : ""}`);
 };
-const stubCalls = () => (existsSync(STUB_LOG) ? readFileSync(STUB_LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+const HAVE_LOG = STUB_LOG !== null;
+// ok when the log exists; null (UNVERIFIED) when the server-side part cannot be observed, unless the
+// browser-side part already FAILS, which stays FAIL.
+const withLog = (browserOk, logOk) => (!browserOk ? false : HAVE_LOG ? logOk : null);
+const stubCalls = () => (HAVE_LOG && existsSync(STUB_LOG) ? readFileSync(STUB_LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 const callsSince = (n) => stubCalls().slice(n);
 
 let ws, seq = 0;
@@ -194,7 +201,7 @@ async function finish(code) {
   if (finished) return; finished = true;
   clearTimeout(hardStop);
   const requests = [...net.values()];
-  writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "m4a-browser-v5", browser: browserVersion, results, turns, marks, console: consoleLog, requests }, null, 2));
+  writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "m4a-browser-v5", browser: browserVersion, targets: describeTargets(), results, turns, marks, console: consoleLog, requests }, null, 2));
   try { ws?.close(); } catch {}
   chrome.kill();
   await sleep(800);
@@ -240,20 +247,20 @@ try {
   console.log(`Browser: ${version.Browser}`);
 
   // ====================== primary site, origin 8080 ======================
-  const A = await openPage("http://127.0.0.1:8080/agents/", "actgrid@8080");
+  const A = await openPage(SITE + AGENTS_PATH, "actgrid@8080");
   await A.evaluate(INSTRUMENT);
   const load = await A.evaluate(`(() => { const e = window.__nsweb.engine; return { name: e.top.network.name, frontMan: e.top.network.findFrontMan(),
      agents: (e.top.network.config.tools||[]).map(t=>t.name), router: e.top.manifest.llm_router?.base_url, mock: e.mockLLM, ui: !!document.querySelector('#ns-input') }; })()`);
   check("B1", "ActGrid bundle loads and validates in the browser (W1)", load.name === "actgrid" && load.frontMan === "cartographer_orchestrator" && load.agents.length === 3 && load.ui && load.router === "browser://mock", load);
 
   let before = stubCalls().length;
-  const t2 = await turn(A, "t2", "allow", "What did experiment ref-grid-1 find, and how certain is it?");
+  const t2 = await turn(A, "t2", "allow", `What did experiment ${EXPERIMENT} find, and how certain is it?`);
   const c2 = callsSince(before);
   const endpoints = [...new Set(c2.map((c) => c.endpoint))].sort();
   check("B2", "front man delegates to both internal agents (W3)", !t2.timedOut && !t2.error && t2.toolStarts.includes("experiment_designer") && t2.toolStarts.includes("research_analyst"), t2.toolStarts);
-  check("B3", "MCP calls reach all three role endpoints (W3)", ["analysis", "propose", "status"].every((e) => endpoints.includes(e)), c2.map((c) => `${c.endpoint}:${c.tool}`));
-  check("B4", "no call reached the full /mcp endpoint; run_experiment never called (K1)", c2.length > 0 && !c2.some((c) => c.endpoint === "full" || c.tool === "run_experiment"), endpoints);
-  check("B5", "consent requested before contacting the peer origin, naming it (W4)", t2.consents.some((c) => c.kind === "network" && /8081/.test(c.peerOrigin)), t2.consents.filter((c) => c.kind === "network"));
+  check("B3", "MCP calls reach all three role endpoints (W3)", withLog(true, ["analysis", "propose", "status"].every((e) => endpoints.includes(e))), c2.map((c) => `${c.endpoint}:${c.tool}`));
+  check("B4", "no call reached the full /mcp endpoint; run_experiment never called (K1)", withLog(true, c2.length > 0 && !c2.some((c) => c.endpoint === "full" || c.tool === "run_experiment")), endpoints);
+  check("B5", "consent requested before contacting the peer origin, naming it (W4)", t2.consents.some((c) => c.kind === "network" && c.peerOrigin.includes(hostOf(PEER))), t2.consents.filter((c) => c.kind === "network"));
   check("B6", "peer network fetched from second origin by exact name and run locally (W4)", kindCount(t2.events, "remote_fetch") > 0 && kindCount(t2.events, "remote_call") > 0 && has(t2.events, /actgrid_peer_probe/) && has(t2.events, /probe_echo|probe_front/),
         { remote_fetch: kindCount(t2.events, "remote_fetch"), remote_call: kindCount(t2.events, "remote_call") });
   check("B7", "composition cycle (probe -> actgrid) is stopped (W7)", has(t2.events, /composition_skip|already in this request's call chain/), "trace note composition_skip");
@@ -262,25 +269,25 @@ try {
   check("B22", "inbound: peer releases no private context upstream (peer to_upstream empty; R1.3)", t2.inst.peerMessages.length === 0, t2.inst.peerMessages);
 
   before = stubCalls().length;
-  const t3 = await turn(A, "t9-decline", "decline", "What did experiment ref-grid-1 find?");
-  check("B9", "declined consent: nothing sent to that origin; visible message (W7)", !t3.timedOut && t3.consents.length > 0 && callsSince(before).length === 0 && /declined/i.test(JSON.stringify(t3.events)) && kindCount(t3.events, "remote_fetch") === 0,
+  const t3 = await turn(A, "t9-decline", "decline", `What did experiment ${EXPERIMENT} find?`);
+  check("B9", "declined consent: nothing sent to that origin; visible message (W7)", withLog(!t3.timedOut && t3.consents.length > 0 && /declined/i.test(JSON.stringify(t3.events)) && kindCount(t3.events, "remote_fetch") === 0, callsSince(before).length === 0),
         { consents: t3.consents.length, stubCalls: callsSince(before).length, remote_fetch: kindCount(t3.events, "remote_fetch"), toolStarts: t3.toolStarts });
 
   await A.evaluate(PRELUDE("allow"));
-  const r10 = await A.evaluate(RESOLVE("http://127.0.0.1:8081/agents/no_such_network"));
+  const r10 = await A.evaluate(RESOLVE(PEER + "/agents/no_such_network"));
   check("B10", "unknown network name fails closed (WAW 3.2 step 5)", /^error: No published network named 'no_such_network'/.test(r10), r10);
-  const r11 = await A.evaluate(RESOLVE("http://127.0.0.1:8081/bad/bad_net"));
+  const r11 = await A.evaluate(RESOLVE(PEER + "/bad/bad_net"));
   check("B11", "invalid network rejected before any model call (W7)", /^error: .*failed validation.*ghost_agent/.test(r11), r11);
-  const r12 = await A.evaluate(RESOLVE("http://127.0.0.1:8081/agents/actgrid_peer_probe",
-    `const m = e.top.manifest; window.__savedPolicy = m.peer_policy; m.peer_policy = { ...m.peer_policy, deny_origins: ["http://127.0.0.1:8081"] };`));
+  const r12 = await A.evaluate(RESOLVE(PEER + "/agents/actgrid_peer_probe",
+    `const m = e.top.manifest; window.__savedPolicy = m.peer_policy; m.peer_policy = { ...m.peer_policy, deny_origins: [${JSON.stringify(PEER)}] };`));
   await A.evaluate(`(() => { window.__nsweb.engine.top.manifest.peer_policy = window.__savedPolicy; return true; })()`);
   check("B12", "origin denied by peer policy is refused (W7)", /^error: Policy: .*refusing to contact it/.test(r12), r12);
-  const r12b = await A.evaluate(RESOLVE("http://127.0.0.1:8081/agents/actgrid_peer_probe", "e.composition.remoteCalls = 12;"));
+  const r12b = await A.evaluate(RESOLVE(PEER + "/agents/actgrid_peer_probe", "e.composition.remoteCalls = 12;"));
   check("B12b", "over-budget request is skipped with a reason (W7)", /^answer: Skipped .*third-party calls was reached/.test(r12b), r12b);
 
   // B21 positive control, same position in the sequence as the failing v2 run. In-memory only.
   await A.evaluate(`(() => { const f = window.__nsweb.engine.top.network.config.tools[0]; window.__savedAllow = JSON.stringify(f.allow); f.allow = { ...f.allow, to_downstream: { sly_data: ["backend_token"] } }; return true; })()`);
-  const t21 = await turn(A, "t21-control", "allow", "What did experiment ref-grid-1 find?");
+  const t21 = await turn(A, "t21-control", "allow", `What did experiment ${EXPERIMENT} find?`);
   await A.evaluate(`(() => { window.__nsweb.engine.top.network.config.tools[0].allow = JSON.parse(window.__savedAllow); return true; })()`);
   const leaked = t21.inst.peerRequests.filter((r) => r.sly && r.sly.backend_token === DEMO);
   check("B21", "positive control: with to_downstream ['backend_token'] the peer receives it (proves B20 detects leakage)", !t21.timedOut && leaked.length > 0,
@@ -316,7 +323,7 @@ try {
         return window.__realAssign.call(this, target, ...sources);
       };
       return true; })()`);
-    const r = await turn(A, name, "allow", "What did experiment ref-grid-1 find?", B21U_TURN);
+    const r = await turn(A, name, "allow", `What did experiment ${EXPERIMENT} find?`, B21U_TURN);
     const merges = await A.evaluate(`(() => { Object.assign = window.__realAssign; window.__nsweb.engine.top.network.config.tools[0].allow = JSON.parse(window.__savedAllow); window.__peerUpstream = null; window.__b21uSly = null; return window.__b21uMerges; })()`);
     const inbound = r.inst.peerMessages.filter((m) => m.slyKeys.includes(B21U_KEY));
     const sentDown = r.inst.peerRequests.filter((q) => q.slyKeys.includes(B21U_KEY));
@@ -344,13 +351,13 @@ try {
     await A.evaluate(PRELUDE_HOOK(hook));
     await turnStart(A, id);
     const t0 = Date.now();
-    const r = await A.evaluate(TURN("What did experiment ref-grid-1 find?"), TURN_TIMEOUT + 20_000);
+    const r = await A.evaluate(TURN(`What did experiment ${EXPERIMENT} find?`), TURN_TIMEOUT + 20_000);
     await turnEnd(A, id);
     turns.push({ page: "actgrid@8080", name: id, ms: Date.now() - t0, timedOut: r.timedOut, error: r.error, toolStarts: r.toolStarts, peerRequests: r.inst.peerRequests.length, mcpSessionsClosedNotes: closedNotes(r.events) });
-    const newReqs = [...net.values()].slice(netBefore).filter((q) => /:9001\/|:8081\//.test(q.url));
+    const newReqs = [...net.values()].slice(netBefore).filter((q) => under(API)(q.url) || under(PEER)(q.url));
     const declinedNotes = r.events.filter((e) => e.kind === "consent" && /declined/.test(e.json));
     const reasonOk = id === "B24" ? declinedNotes.some((e) => /no consent interface is attached/.test(e.json)) : declinedNotes.length > 0;
-    check(id, label, !r.timedOut && callsSince(before).length === 0 && newReqs.length === 0 && kindCount(r.events, "remote_fetch") === 0 && reasonOk,
+    check(id, label, withLog(!r.timedOut && newReqs.length === 0 && kindCount(r.events, "remote_fetch") === 0 && reasonOk, callsSince(before).length === 0),
           { stubCalls: callsSince(before).length, requestsTo9001or8081: newReqs.length, remote_fetch: kindCount(r.events, "remote_fetch"), declinedNotes: declinedNotes.length });
   }
   await A.evaluate(PRELUDE("allow"));
@@ -364,7 +371,7 @@ try {
   await A.evaluate(`(() => { const e = window.__nsweb.engine; window.__uiSly = []; const st = e.streamTurn.bind(e);
      e.streamTurn = (text, opts = {}) => { window.__uiSly.push(opts && opts.slyData !== undefined ? JSON.stringify(opts.slyData) : null); return st(text, opts); };
      return true; })()`);
-  await A.evaluate(`(() => { const i = document.querySelector('#ns-input'); i.value = 'What is the status of experiment ref-grid-1?'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+  await A.evaluate(`(() => { const i = document.querySelector('#ns-input'); i.value = 'What is the status of experiment ${EXPERIMENT}?'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
   let clicks = 0, settled = false;
   await turnStart(A, "t13-ui");
   const uiDeadline = Date.now() + TURN_TIMEOUT;
@@ -381,21 +388,21 @@ try {
   const framed = bubbles.filter((t) => /at\s+\S+\s+\(https?:\/\/[^)]+:\d+:\d+\)/.test(t));
   check("B27", "no JavaScript stack frames in user-facing chat (error hygiene)", bubbles.length > 0 && framed.length === 0, framed.map((t) => t.slice(0, 160)));
   const answer = bubbles.find((t) => t.startsWith("(mock summary)"));
-  check("B13", "UI path: typed request, consent approved via the page's own buttons, answer rendered in the chat", settled && clicks > 0 && callsSince(before).length > 0 && !!answer,
+  check("B13", "UI path: typed request, consent approved via the page's own buttons, answer rendered in the chat", withLog(settled && clicks > 0 && !!answer, callsSince(before).length > 0),
         { settled, consentClicks: clicks, stubCalls: callsSince(before).length, answerStart: answer ? answer.slice(0, 80) : null });
   const traceA = await A.evaluate(`JSON.stringify(window.__nsweb.trace.export())`);
 
   // ====================== peer site, origin 8081, loads and invokes ActGrid ======================
-  const B = await openPage("http://127.0.0.1:8081/agents/", "peer@8081");
+  const B = await openPage(PEER + "/agents/", "peer@8081");
   await B.evaluate(INSTRUMENT);
   const loadB = await B.evaluate(`({ name: window.__nsweb.engine.top.network.name, frontMan: window.__nsweb.engine.top.network.findFrontMan() })`);
   check("B14", "peer-probe bundle loads and validates (second origin)", loadB.name === "actgrid_peer_probe" && loadB.frontMan === "probe_front", loadB);
   before = stubCalls().length;
   const t7 = await turn(B, "t7-peer", "allow", "Ask ActGrid what experiments it has published.");
   const c7 = callsSince(before);
-  check("B15", "another site loads ActGrid by URL and runs its agents in its own tab (Deliverable 5, W4)", !t7.timedOut && t7.consents.some((c) => c.kind === "network" && /8080/.test(c.peerOrigin)) && kindCount(t7.events, "remote_call") > 0 && has(t7.events, /cartographer_orchestrator/),
+  check("B15", "another site loads ActGrid by URL and runs its agents in its own tab (Deliverable 5, W4)", !t7.timedOut && t7.consents.some((c) => c.kind === "network" && c.peerOrigin.includes(hostOf(SITE))) && kindCount(t7.events, "remote_call") > 0 && has(t7.events, /cartographer_orchestrator/),
         { consents: [...new Set(t7.consents.map((c) => `${c.kind}@${c.peerOrigin}`))], remote_call: kindCount(t7.events, "remote_call") });
-  check("B16", "ActGrid's agents call its role MCP endpoints from the peer's origin (CORS, G2)", c7.length > 0 && !c7.some((c) => c.endpoint === "full"), c7.map((c) => `${c.endpoint}:${c.tool}`));
+  check("B16", "ActGrid's agents call its role MCP endpoints from the peer's origin (CORS, G2)", withLog(true, c7.length > 0 && !c7.some((c) => c.endpoint === "full")), c7.map((c) => `${c.endpoint}:${c.tool}`));
   check("B20p", "peer -> ActGrid: probe forwards no private context to ActGrid (probe allow lists empty)", t7.inst.peerRequests.length > 0 && t7.inst.peerRequests.every((r) => r.slyKeys.length === 0), t7.inst.peerRequests.map((r) => r.slyKeys));
   check("B22p", "ActGrid releases no private context back to the calling site (to_upstream empty)", t7.inst.peerMessages.length === 0, t7.inst.peerMessages);
   const traceB = await B.evaluate(`JSON.stringify(window.__nsweb.trace.export())`);
@@ -403,15 +410,15 @@ try {
   // ====================== evidence ======================
   const requests = [...net.values()];
   check("B19", "trace never contains the private-context value on either site (R1.6)", !traceA.includes(DEMO) && !traceB.includes(DEMO), { traceA: traceA.length, traceB: traceB.length });
-  const offHost = requests.filter((r) => { try { const u = new URL(r.url); return u.hostname !== "127.0.0.1" && !["data:", "blob:", "about:", "chrome:", "devtools:"].includes(u.protocol); } catch { return false; } });
+  const offHost = requests.filter((r) => { try { new URL(r.url); } catch { return false; } return !allowedUrl(r.url); });
   check("B17", "no request left loopback (no external network, no live model)", offHost.length === 0, offHost.slice(0, 5).map((r) => r.url));
-  const mcpReqs = requests.filter((r) => /127\.0\.0\.1:9001/.test(r.url) && r.method === "POST");
+  const mcpReqs = requests.filter((r) => under(API)(r.url) && r.method === "POST");
   const credHeaders = mcpReqs.filter((r) => Object.keys(r.headers || {}).some((h) => /^(authorization|x-api-key|cookie)$/i.test(h)) || JSON.stringify(r.headers || {}).includes(DEMO) || (r.postData || "").includes(DEMO));
   check("B5h", "MCP requests carry no credential headers or private-context values (R1.4)", mcpReqs.length > 0 && credHeaders.length === 0, { mcpPosts: mcpReqs.length, withCredentials: credHeaders.length });
   // B18c, rule (a): expected MCP notification handling (unchanged from v3): the client cancels the
   // body of a 202 Accepted reply to notifications/initialized, after the response arrived.
   const rpcMethod = (r) => { try { return JSON.parse(r.postData || "{}").method; } catch { return null; } };
-  const expectedNotifyCancel = (r) => r.canceled && r.method === "POST" && /:9001\//.test(r.url) && rpcMethod(r) === "notifications/initialized" && r.status === 202 && r.tResp != null && r.tEnd >= r.tResp;
+  const expectedNotifyCancel = (r) => r.canceled && r.method === "POST" && under(API)(r.url) && rpcMethod(r) === "notifications/initialized" && r.status === 202 && r.tResp != null && r.tEnd >= r.tResp;
   // B18c, rule (b), option 3: a GET SSE stream closed by the recorded turn-end cleanup of its session.
   const closes = marks.filter((m) => m.type === "mcp-close").map((m, i) => ({ ...m, idx: i, used: new Set() }));
   const turnBounds = (page, name) => {
@@ -421,7 +428,7 @@ try {
   };
   const issuedSid = (r) => requests.find((q) => q.page === r.page && q.url === r.url && q.method === "POST" && rpcMethod(q) === "initialize" && q.respSid === r.sid && q.seqResp != null && q.seqResp < r.seqStart);
   const whyNotCleanup = (r) => {
-    if (!(r.canceled && r.method === "GET" && /:9001\//.test(r.url))) return "not a cancelled MCP GET";
+    if (!(r.canceled && r.method === "GET" && under(API)(r.url))) return "not a cancelled MCP GET";
     if (r.status !== 200 || r.mime !== "text/event-stream" || r.seqResp == null || !(r.seqResp < r.seqEnd)) return `no prior 200 text/event-stream (status ${r.status}, ${r.mime})`;
     if (!r.sid) return "GET carries no mcp-session-id";
     if (!issuedSid(r)) return `session ${r.sid} was not issued by this endpoint's initialize response`;
@@ -456,10 +463,10 @@ try {
   const acceptedIds = new Set([...accepted.notify, ...accepted.cleanup].map((r) => r.requestId));
   const errors = consoleLog.filter((c) => /error|exception|failed/i.test(c.level) && !(c.level === "network-failed" && acceptedIds.has(c.requestId)));
   check("B18", "browser console: no errors, exceptions or failed requests other than B18c-accepted cancellations", errors.length === 0, errors.slice(0, 10));
-  const stalled = requests.filter((r) => /:9001\//.test(r.url) && r.method === "POST" && r.tEnd == null);
+  const stalled = requests.filter((r) => under(API)(r.url) && r.method === "POST" && r.tEnd == null);
   check("B23", "no MCP request left unanswered (connection-pool exhaustion check)", stalled.length === 0, stalled.map((r) => `${r.page} ${rpcMethod(r)} ${r.url}`));
-  const openStreams = requests.filter((r) => /:9001\//.test(r.url) && r.method === "GET" && r.tEnd == null);
-  const gets = requests.filter((r) => /:9001\//.test(r.url) && r.method === "GET");
+  const openStreams = requests.filter((r) => under(API)(r.url) && r.method === "GET" && r.tEnd == null);
+  const gets = requests.filter((r) => under(API)(r.url) && r.method === "GET");
   check("B26", "no MCP SSE stream left open after the turns (D8 session cleanup)", gets.length > 0 && openStreams.length === 0,
         { getStreams: gets.length, stillOpen: openStreams.map((r) => `${r.page} ${r.url}`) });
   await finish();

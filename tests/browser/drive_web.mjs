@@ -16,8 +16,11 @@ import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import path from "node:path";
 
-const [, , chromePath, outDir, TOKEN] = process.argv;
-const SITE = "http://127.0.0.1:8080", API = "http://127.0.0.1:9001";
+import { SITE as PRIMARY, API, EXPERIMENT, RESOLVER_RULES, allowedUrl, describeTargets } from "./targets.mjs";
+// The researcher token comes from argv or ACTGRID_TEST_TOKEN; it is never written to the evidence file.
+const [, , chromePath, outDir, tokenArg] = process.argv;
+const TOKEN = tokenArg || process.env.ACTGRID_TEST_TOKEN || "";
+const SITE = PRIMARY;
 const PORT = 9339, CMD_TIMEOUT = 30_000;
 mkdirSync(outDir, { recursive: true });
 const profile = path.join(outDir, "chrome-profile");
@@ -27,7 +30,7 @@ const chrome = spawn(chromePath, [
   "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync",
   "--disable-default-apps", "--disable-extensions", "--disable-domain-reliability", "--metrics-recording-only",
   "--disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication",
-  "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "about:blank",
+  RESOLVER_RULES, "about:blank",
 ], { stdio: "ignore" });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -78,7 +81,7 @@ async function main() {
 
   // R1: every page renders
   const pages = {};
-  for (const [hash, sel] of [["#/overview", "main .card"], ["#/studio", "main .card"], ["#/explorer/ref-grid-1", ".heatmap svg"],
+  for (const [hash, sel] of [["#/overview", "main .card"], ["#/studio", "main .card"], [`#/explorer/${EXPERIMENT}`, ".heatmap svg"],
                              ["#/analytics", "main .card"], ["#/reports", "main .card"], ["#/agent", "iframe.agent-frame"]]) {
     await go(hash);
     const ok = await waitFor(`!!document.querySelector(${JSON.stringify(sel)})`);
@@ -92,7 +95,7 @@ async function main() {
         { pages, csp: csp.map((c) => c.text), exceptions: exceptions.map((c) => c.text) });
 
   // R2: explorer drill-down
-  await go("#/explorer/ref-grid-1");
+  await go(`#/explorer/${EXPERIMENT}`);
   await waitFor(`!!document.querySelector('.heatmap .cell')`);
   const cells = await evaluate(`document.querySelectorAll('.heatmap .cell').length`);
   await evaluate(`(() => { const c = [...document.querySelectorAll('.heatmap .cell')]; c[c.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; })()`);
@@ -164,7 +167,7 @@ async function main() {
   check("R5", "token only in sessionStorage; Authorization sent only to the API origin",
         storage.session && !storage.local.includes(TOKEN) && !storage.cookie.includes(TOKEN) && withAuth.length > 0 && withAuth.every((r) => r.url.startsWith(API + "/")),
         { authRequests: withAuth.length, hosts: [...new Set(withAuth.map((r) => new URL(r.url).origin))] });
-  const off = [...requests.values()].filter((r) => !/^(http:\/\/127\.0\.0\.1[:/]|data:|blob:|about:|chrome)/.test(r.url));
+  const off = [...requests.values()].filter((r) => !allowedUrl(r.url));
   check("R7", "nothing left loopback", off.length === 0, off.map((r) => r.url));
 }
 
@@ -172,7 +175,7 @@ let code = 0;
 try { await main(); } catch (e) { console.log("SUITE ERROR", e.stack || e); code = 2; }
 const fails = results.filter((r) => r.status !== "PASS").length;
 console.log(`\nPASS ${results.length - fails}  FAIL ${fails}`);
-writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "web-researcher-v1", results, console: consoleLog,
+writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "web-researcher-v1", targets: describeTargets(), results, console: consoleLog,
   requests: [...requests.values()].map((r) => ({ method: r.method, url: r.url, status: r.status, failed: r.failed })) }, null, 2));
 try { ws?.close(); } catch {}
 chrome.kill();

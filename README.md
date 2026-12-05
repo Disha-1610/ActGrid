@@ -69,6 +69,27 @@ ACTGRID_RESEARCHER_TOKEN=<32+ characters> ACTGRID_ALLOWED_ORIGINS=http://127.0.0
     uvicorn api.main:create_app --factory --port 9001   # scripted execution by default: no model, no cost
 ```
 
+### Pinned, patched nsDeploy (needed to build the agent networks)
+
+Without this clone, 14 network-build tests are skipped. Clone it next to this repository (or set
+`NSDEPLOY_ROOT`), pin it, apply ActGrid's patch, and build the browser runtime:
+
+```
+git clone https://github.com/cognizant-ai-lab/nsdeploy.git ../nsdeploy
+cd ../nsdeploy
+git checkout 1a3d3ba8241b01c308ca519c2594db7c04d9a6db
+git apply ../ActGrid/patches/nsdeploy/0001-actgrid-runtime-fixes.patch
+# Windows only (defect D1, docs/architecture/neuro-san-gate.md): Vite's module IDs use '/'.
+node ../ActGrid/scripts/nsdeploy_windows_fix.mjs
+python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # .venv/bin/pip on Linux/macOS
+cd runtime-build && npm ci --ignore-scripts && npm run build
+```
+
+Then `python -m pytest -q` runs every test with none skipped (verified from a fresh clone on Windows,
+5 December 2026: 341 passed).
+
+### Full local rehearsal
+
 The full local rehearsal (real API, assembled sites with their CSP, three browser suites and the HTTP
 checks; loopback only, no model calls) needs Chrome and the pinned, patched nsDeploy clone:
 

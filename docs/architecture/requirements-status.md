@@ -25,11 +25,11 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 | D1.5 | Three agents with descriptions and instructions | TESTED | B1, B2; S3 |
 | D1.6 | Invocation schemas | TESTED | Validator N9–N11. MCP input schemas are now self-contained (no `$ref`), so browser clients keep every tool. |
 | D1.7 | Private-context rules, deny by default | TESTED | B19–B22, B20p, B22p, B21u; N13–N20 |
-| D1.8 | Passes neuro-san validators | TESTED | `validate_network.mjs` ALL PASS; rebuilt from a clean copy. GitHub Actions on `main`: run 47486776175 succeeded (5 December 2026, commit `bdba4fe`); the run before it failed on packaging and was fixed by that commit. |
+| D1.8 | Passes neuro-san validators | TESTED | `validate_network.mjs` ALL PASS; rebuilt from a clean copy. GitHub Actions on `main`: latest run 47542697331 succeeded (5 December 2026, commit `17c0d15`). An earlier packaging failure was fixed in commit `bdba4fe` (run 47486776175). |
 | D1.9 | CORS `*` on public artefacts; HTTPS | TESTED (local) | S2, S4, A1 over HTTP with a foreign Origin. HTTPS needs deployment. |
 | D1.10 | `links.json` published | TESTED (local) | S2, S4. Public W4 pending. |
 | D2.1 | Browser runtime runs the network | TESTED | Real API run 6: 33/34 (B3, see below); stub regression run 5: 34/34 |
-| D2.2 | Reproducible runtime build | TESTED | Clean-copy build and rehearsal reproduce every result. CI builds the patched runtime and both networks from a clean checkout (run 47486776175). |
+| D2.2 | Reproducible runtime build | TESTED | Clean-copy build and rehearsal reproduce every result. CI builds the patched runtime and both networks from a clean checkout (latest run 47542697331, commit `17c0d15`). |
 | D2.3 | Bounded execution limits | TESTED | B7, B12b; public budget limits; proxy caps |
 | D3.1 | Five-section interface, trace viewer, heat map | TESTED | `web/`; website suite R1 (all pages under the deployed CSP), R2 (heat map → runs → verified trace) |
 | D3.2 | Interface invokes the network | TESTED (local) | Agents page embeds `/agents/` (R6); agent turns B2, B13 |
