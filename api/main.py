@@ -31,6 +31,7 @@ from api.services.idempotency import KeyReused, OutcomeUnknown
 from api.services.registry import Services
 from api.services.results import NoResults
 from api.settings import Settings
+from api.test_call_log import PATH as CALL_LOG_PATH, CallLogRoute, CallLogState, CallRecorder, config_from_env
 from engine.experiments.runner import ConfigMismatch
 from engine.experiments.schemas import InvalidTransition
 from engine.experiments.store import TraceIntegrityError
@@ -141,6 +142,8 @@ def _err(status: int, detail, headers: dict | None = None) -> JSONResponse:
 def create_app(settings: Settings | None = None, start_worker: bool = True,
                proxy_settings: ProxySettings | None = None, proxy_transport=None) -> FastAPI:
     settings = settings or Settings.from_env()
+    # Temporary A4 log: refuses to start only on malformed or unsafe settings; expired -> off with a warning.
+    log_config = config_from_env(os.environ, settings.researcher_token)
     proxy_settings = proxy_settings or ProxySettings.from_env(default_origins=settings.allowed_origins)
     services = Services.build(settings)
     proxy = Proxy(proxy_settings, settings.runs_root, settings.trust_forwarded_for, proxy_transport)
@@ -197,7 +200,13 @@ def create_app(settings: Settings | None = None, start_worker: bool = True,
         if role != "full":
             app.mount(f"/{role}", server.streamable_http_app())
     app.mount("/", servers["full"].streamable_http_app())   # /mcp; mounted last so /api routes win
-    wrapped = PolicyMiddleware(app, settings)
+    log_state = CallLogState(log_config) if log_config else None
+    inner = CallRecorder(app, log_state, settings.max_body_bytes) if log_state else app  # policy-accepted only
+    wrapped = PolicyMiddleware(inner, settings)
     if os.environ.get("ACTGRID_CALL_LOG"):
         wrapped = CallLog(wrapped, os.environ["ACTGRID_CALL_LOG"])  # type: ignore[assignment]
+    if log_state is not None:  # None: nothing installed, the route does not exist
+        log.warning("temporary A4 call log ENABLED until %s (GET %s, call-log token only; instance %s)",
+                    log_config.expires.isoformat(), CALL_LOG_PATH, log_state.instance[:8])
+        wrapped = CallLogRoute(wrapped, log_state)  # type: ignore[assignment]
     return wrapped  # type: ignore[return-value]

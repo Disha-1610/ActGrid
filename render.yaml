@@ -31,6 +31,10 @@ services:
         sync: false                           # e.g. https://actgrid.pages.dev
       - key: ACTGRID_RESEARCHER_TOKEN         # at least 32 random characters
         sync: false
+      # Temporary A4 call log (docs/deployment.md §4.1). NOT set by default. For the A4 window only, add
+      # ACTGRID_CALL_LOG_REMOTE=1, ACTGRID_CALL_LOG_EXPIRES=<ISO UTC, <= 24 h ahead> and a separate read-only
+      # ACTGRID_CALL_LOG_TOKEN (32+, not the researcher token) in the dashboard, with a dedicated A4
+      # ACTGRID_RESEARCHER_TOKEN; delete all three and rotate the researcher token afterwards (§4.3).
       - key: ACTGRID_TRUST_FORWARDED_FOR      # Render's proxy sets X-Forwarded-For (quota keys)
         value: "1"
       # Default-model proxy (decision Q1). "mock" until paid or quota-consuming inference is approved.

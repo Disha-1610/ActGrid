@@ -113,9 +113,7 @@ def real_sites(sites: Path) -> None:
         if (sites / b).exists():
             shutil.rmtree(sites / b)
         (sites / a).rename(sites / b)
-    shutil.copytree(HERE / "fixtures" / "bad", sites / "8081" / "bad")
-    with open(sites / "8081" / "_headers", "a", encoding="utf-8", newline="\n") as f:
-        f.write("/bad/*\n  Access-Control-Allow-Origin: *\n")
+    # The /bad/ fixture (B11) and its CORS rule are now placed by assemble_site.py itself, as deployed.
     proxy_bundle = ROOT / "network" / "dist-proxy" / "actgrid"
     if not (proxy_bundle / "agent-manifest.json").exists():
         raise SystemExit("proxy-router bundle missing: python scripts/build_network.py actgrid --proxy-url "

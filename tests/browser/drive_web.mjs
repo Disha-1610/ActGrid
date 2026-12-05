@@ -16,10 +16,20 @@ import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import path from "node:path";
 
-import { SITE as PRIMARY, API, EXPERIMENT, RESOLVER_RULES, allowedUrl, describeTargets } from "./targets.mjs";
+import { SITE as PRIMARY, API, PUBLIC, EXPERIMENT, RESOLVER_RULES, allowedUrl, describeTargets } from "./targets.mjs";
 // The researcher token comes from argv or ACTGRID_TEST_TOKEN; it is never written to the evidence file.
 const [, , chromePath, outDir, tokenArg] = process.argv;
 const TOKEN = tokenArg || process.env.ACTGRID_TEST_TOKEN || "";
+// R3 is STATE-CHANGING: it validates, creates, approves, runs (scripted, no model, USD 0), reports and PUBLISHES one
+// experiment. On a public API it runs only with an explicit opt-in and a dedicated A4 researcher token, and
+// its records are marked [A4-TEST]. Cleanup: docs/deployment.md §4 (restart the service, rotate the token).
+const STATE_CHANGING = PUBLIC;
+if (PUBLIC && (process.env.ACTGRID_TEST_ALLOW_WRITES !== "1" || TOKEN.length < 32)) {
+  console.error("drive_web: public run writes to the API (R3). Set ACTGRID_TEST_ALLOW_WRITES=1 and ACTGRID_TEST_TOKEN (the dedicated A4 token).");
+  process.exit(2);
+}
+const TEST_TITLE = PUBLIC ? "[A4-TEST] Website acceptance (scripted, delete after A4)" : "Website rehearsal (scripted)";
+const APPROVED_BY = PUBLIC ? "a4-acceptance-test" : "rehearsal";
 const SITE = PRIMARY;
 const PORT = 9339, CMD_TIMEOUT = 30_000;
 mkdirSync(outDir, { recursive: true });
@@ -35,7 +45,7 @@ const chrome = spawn(chromePath, [
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error(`timeout ${ms} ms: ${what}`)), ms))]);
-const results = [], consoleLog = [], requests = new Map();
+const results = [], consoleLog = [], requests = new Map(), testRecords = [];
 const check = (id, label, ok, detail) => {
   results.push({ id, label, status: ok ? "PASS" : "FAIL", detail });
   console.log(`${(ok ? "PASS" : "FAIL").padEnd(8)} ${id.padEnd(3)} ${label}  -> ${JSON.stringify(detail).slice(0, 300)}`);
@@ -111,7 +121,7 @@ async function main() {
   const flow = await evaluate(`(async () => {
     const A = ${JSON.stringify(API)}, auth = { "Authorization": "Bearer " + sessionStorage.getItem("actgrid.researcherToken"), "Content-Type": "application/json" };
     const j = async (p, o = {}) => { const r = await fetch(A + p, { ...o, headers: { ...auth, ...(o.headers || {}) } }); return { status: r.status, body: await r.json().catch(() => null) }; };
-    const proposal = { title: "Website rehearsal (scripted)", points: [[1, 1], [3, 3]], repetitions: 2,
+    const proposal = { title: ${JSON.stringify(TEST_TITLE)}, points: [[1, 1], [3, 3]], repetitions: 2,
       sampling: { strategy: "grid", threshold: 0.5, seed: 7 }, ambiguous_policy: "exclude", max_cost_usd: 1, max_steps_per_run: 8 };
     const out = {};
     out.validate = await j("/api/experiments/validate", { method: "POST", body: JSON.stringify(proposal) });
@@ -120,7 +130,7 @@ async function main() {
     out.retry = await j("/api/experiments", { method: "POST", body: JSON.stringify(proposal), headers: { "Idempotency-Key": key } });
     const eid = out.create.body?.experiment?.experiment_id;
     out.eid = eid;
-    out.approve = await j("/api/experiments/" + eid + "/approve", { method: "POST", body: JSON.stringify({ approved_by: "rehearsal" }) });
+    out.approve = await j("/api/experiments/" + eid + "/approve", { method: "POST", body: JSON.stringify({ approved_by: ${JSON.stringify(APPROVED_BY)} }) });
     out.run = await j("/api/experiments/" + eid + "/run", { method: "POST" });
     for (let i = 0; i < 150; i++) {
       out.status = await j("/api/experiments/" + eid + "/status");
@@ -132,6 +142,7 @@ async function main() {
     return out;
   })()`, 90_000);
   const eid = flow.eid;
+  if (eid) testRecords.push({ experiment_id: eid, title: TEST_TITLE });
   check("R3", "researcher workflow from the site origin: validate, create, approve, run, completed, report, publish",
         flow.validate.body?.valid && flow.create.status === 201 && flow.approve.status === 200 && flow.run.status === 202 &&
         flow.status.body?.state?.status === "completed" && flow.report.status === 201 && flow.publish.status === 200,
@@ -175,7 +186,7 @@ let code = 0;
 try { await main(); } catch (e) { console.log("SUITE ERROR", e.stack || e); code = 2; }
 const fails = results.filter((r) => r.status !== "PASS").length;
 console.log(`\nPASS ${results.length - fails}  FAIL ${fails}`);
-writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "web-researcher-v1", targets: describeTargets(), results, console: consoleLog,
+writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "web-researcher-v1", targets: describeTargets(), state_changing: STATE_CHANGING, test_records: testRecords, results, console: consoleLog,
   requests: [...requests.values()].map((r) => ({ method: r.method, url: r.url, status: r.status, failed: r.failed })) }, null, 2));
 try { ws?.close(); } catch {}
 chrome.kill();

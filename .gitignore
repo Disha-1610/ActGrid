@@ -16,6 +16,7 @@ network/build/
 
 # M4b/M5 build outputs
 network/dist-proxy/
+network/dist-rehearsal/
 site/
 web/node_modules/
 web/dist/

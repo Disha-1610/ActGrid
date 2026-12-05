@@ -10,7 +10,8 @@
 // Runtime under test: the shipped static bundle (ts-package/engine.js; findings R0).
 // Every DevTools command has a timeout; every agent turn races an in-page timer, and on timeout the
 // harness records where the turn stopped (last trace events) instead of waiting forever.
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,27 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 import { SITE, PEER, API, PUBLIC, AGENTS_PATH, EXPERIMENT, RESOLVER_RULES, under, hostOf, allowedUrl, describeTargets } from "./targets.mjs";
 // Server-side MCP call log (ACTGRID_CALL_LOG on the API, or the stub). A public deployment has none unless one is
 // passed explicitly; checks that need it then report UNVERIFIED, never PASS (no assertion is weakened).
-const STUB_LOG = stubLogArg || (PUBLIC ? null : path.join(HERE, "calls.jsonl"));
+// ACTGRID_TEST_CALL_LOG=remote (public targets, or loopback with the test-only override below): read the
+// temporary, token-protected A4 log from the API
+// (api/test_call_log.py) through call_log_client.mjs. A read failure stops the suite; it is never "no calls".
+// Test-only: ACTGRID_TEST_REMOTE_LOG_LOOPBACK=1 exercises remote mode against a LOOPBACK API
+// (tests/browser/run_remote_log.py). It is refused when any target is public, so it cannot alter a public run.
+const LOOPBACK_REMOTE = process.env.ACTGRID_TEST_REMOTE_LOG_LOOPBACK === "1";
+if (LOOPBACK_REMOTE && (PUBLIC || process.env.ACTGRID_TEST_CALL_LOG !== "remote")) {
+  throw new Error("ACTGRID_TEST_REMOTE_LOG_LOOPBACK=1 is only for loopback targets with ACTGRID_TEST_CALL_LOG=remote");
+}
+const REMOTE_LOG = (PUBLIC || LOOPBACK_REMOTE) && process.env.ACTGRID_TEST_CALL_LOG === "remote";
+// NEGATIVE CONTROL ONLY (tests/browser/run_remote_log.py --negative-control): deliberately treats the given
+// unrelated session hashes as the browser's own, to prove the isolation checks detect contamination. Allowed
+// only together with the loopback override, so never on a public run; the evidence is labelled accordingly.
+const NEGATIVE_CONTROL = (process.env.ACTGRID_TEST_NEGATIVE_CONTROL_SESSIONS || "").split(",").filter(Boolean);
+if (NEGATIVE_CONTROL.length && (!LOOPBACK_REMOTE || !NEGATIVE_CONTROL.every((h) => /^[0-9a-f]{64}$/.test(h)))) {
+  throw new Error("ACTGRID_TEST_NEGATIVE_CONTROL_SESSIONS is a loopback-only negative control of sha256 hashes");
+}
+// Optional expected API process instance (restart probe): a stricter expectation only; it never relaxes a check.
+const EXPECTED_INSTANCE = process.env.ACTGRID_TEST_LOG_INSTANCE || null;
+if (EXPECTED_INSTANCE && !/^[0-9a-f]{32}$/.test(EXPECTED_INSTANCE)) throw new Error("ACTGRID_TEST_LOG_INSTANCE is not an instance ID");
+const STUB_LOG = stubLogArg || (REMOTE_LOG ? "remote" : PUBLIC ? null : path.join(HERE, "calls.jsonl"));
 const MARK = "[actgrid-harness]";
 const DEMO = "demo-customer-token-123";      // value the shipped ui.js injects (finding R1.1, D6)
 const CMD_TIMEOUT = 30_000;                  // any single DevTools command
@@ -58,7 +79,30 @@ const HAVE_LOG = STUB_LOG !== null;
 // ok when the log exists; null (UNVERIFIED) when the server-side part cannot be observed, unless the
 // browser-side part already FAILS, which stays FAIL.
 const withLog = (browserOk, logOk) => (!browserOk ? false : HAVE_LOG ? logOk : null);
-const stubCalls = () => (HAVE_LOG && existsSync(STUB_LOG) ? readFileSync(STUB_LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+// Remote mode: the client aborts (non-zero exit, so execFileSync throws and the suite stops) on any error or
+// if the API process instance changes after the first read. Only entries recorded in MCP sessions that the
+// server issued to THIS browser count (session hashes observed through DevTools); anything else is ignored.
+let logInstance = EXPECTED_INSTANCE;
+const logStats = { readCount: 0, entriesTotal: 0, entriesOwn: 0, sessionsObserved: 0 };
+const sha256 = (s) => createHash("sha256").update(s).digest("hex");
+const ownSessions = () => new Set([...[...net.values()].flatMap((q) => [q.sid, q.respSid]).filter(Boolean).map(sha256), ...NEGATIVE_CONTROL]);
+// Isolation evidence (remote mode): the execution window of each log-dependent check and every log read with the
+// sequence numbers it attributed to this browser. Recording only; no check reads these.
+const logWindows = [], logReads = [];
+let openWindow = null;
+const windowStart = (id) => { openWindow = { id, start: Date.now() / 1000 }; };
+const windowEnd = (id) => { if (openWindow?.id === id) { logWindows.push({ ...openWindow, end: Date.now() / 1000 }); openWindow = null; } };
+const remoteCalls = () => {
+  const out = JSON.parse(execFileSync(process.execPath, [path.join(HERE, "call_log_client.mjs"), API, ...(logInstance ? [logInstance] : [])],
+    { encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "inherit"] }));
+  logInstance = logInstance || out.instance;
+  const own = ownSessions();
+  const mine = out.entries.filter((e) => own.has(e.session));
+  logReads.push({ t: Date.now() / 1000, window: openWindow?.id || null, total: out.entries.length, ownSeqs: mine.map((e) => e.seq) });
+  Object.assign(logStats, { readCount: logStats.readCount + 1, entriesTotal: out.entries.length, entriesOwn: mine.length, sessionsObserved: own.size });
+  return mine;
+};
+const stubCalls = () => STUB_LOG === "remote" ? remoteCalls() : (HAVE_LOG && existsSync(STUB_LOG) ? readFileSync(STUB_LOG, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 const callsSince = (n) => stubCalls().slice(n);
 
 let ws, seq = 0;
@@ -201,7 +245,7 @@ async function finish(code) {
   if (finished) return; finished = true;
   clearTimeout(hardStop);
   const requests = [...net.values()];
-  writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "m4a-browser-v5", browser: browserVersion, targets: describeTargets(), results, turns, marks, console: consoleLog, requests }, null, 2));
+  writeFileSync(path.join(outDir, "results.json"), JSON.stringify({ suite: "m4a-browser-v5", browser: browserVersion, targets: describeTargets(), call_log: { mode: STUB_LOG === "remote" ? "remote" : HAVE_LOG ? "file" : "none", instance: logInstance, loopbackOverride: LOOPBACK_REMOTE, negativeControl: NEGATIVE_CONTROL.length > 0, ...logStats, windows: logWindows, reads: logReads }, results, turns, marks, console: consoleLog, requests }, null, 2));
   try { ws?.close(); } catch {}
   chrome.kill();
   await sleep(800);
@@ -253,9 +297,11 @@ try {
      agents: (e.top.network.config.tools||[]).map(t=>t.name), router: e.top.manifest.llm_router?.base_url, mock: e.mockLLM, ui: !!document.querySelector('#ns-input') }; })()`);
   check("B1", "ActGrid bundle loads and validates in the browser (W1)", load.name === "actgrid" && load.frontMan === "cartographer_orchestrator" && load.agents.length === 3 && load.ui && load.router === "browser://mock", load);
 
+  windowStart("B3");
   let before = stubCalls().length;
   const t2 = await turn(A, "t2", "allow", `What did experiment ${EXPERIMENT} find, and how certain is it?`);
   const c2 = callsSince(before);
+  windowEnd("B3");
   const endpoints = [...new Set(c2.map((c) => c.endpoint))].sort();
   check("B2", "front man delegates to both internal agents (W3)", !t2.timedOut && !t2.error && t2.toolStarts.includes("experiment_designer") && t2.toolStarts.includes("research_analyst"), t2.toolStarts);
   check("B3", "MCP calls reach all three role endpoints (W3)", withLog(true, ["analysis", "propose", "status"].every((e) => endpoints.includes(e))), c2.map((c) => `${c.endpoint}:${c.tool}`));
@@ -268,10 +314,12 @@ try {
   check("B20", "outbound: no private context reaches the peer (ActGrid allow lists empty; R1.2)", t2.inst.peerRequests.length > 0 && t2.inst.peerRequests.every((r) => r.slyKeys.length === 0), t2.inst.peerRequests.map((r) => ({ url: r.url, slyKeys: r.slyKeys })));
   check("B22", "inbound: peer releases no private context upstream (peer to_upstream empty; R1.3)", t2.inst.peerMessages.length === 0, t2.inst.peerMessages);
 
+  windowStart("B9");
   before = stubCalls().length;
   const t3 = await turn(A, "t9-decline", "decline", `What did experiment ${EXPERIMENT} find?`);
   check("B9", "declined consent: nothing sent to that origin; visible message (W7)", withLog(!t3.timedOut && t3.consents.length > 0 && /declined/i.test(JSON.stringify(t3.events)) && kindCount(t3.events, "remote_fetch") === 0, callsSince(before).length === 0),
         { consents: t3.consents.length, stubCalls: callsSince(before).length, remote_fetch: kindCount(t3.events, "remote_fetch"), toolStarts: t3.toolStarts });
+  windowEnd("B9");
 
   await A.evaluate(PRELUDE("allow"));
   const r10 = await A.evaluate(RESOLVE(PEER + "/agents/no_such_network"));
@@ -346,6 +394,7 @@ try {
     ["B24", "no consent hook attached: no third-party contact; declined with a visible reason (D7)", "null"],
     ["B25", "consent hook returns nothing: treated as decline (D7)", "async () => undefined"],
   ]) {
+    windowStart(id);
     before = stubCalls().length;
     const netBefore = net.size;
     await A.evaluate(PRELUDE_HOOK(hook));
@@ -359,6 +408,7 @@ try {
     const reasonOk = id === "B24" ? declinedNotes.some((e) => /no consent interface is attached/.test(e.json)) : declinedNotes.length > 0;
     check(id, label, withLog(!r.timedOut && newReqs.length === 0 && kindCount(r.events, "remote_fetch") === 0 && reasonOk, callsSince(before).length === 0),
           { stubCalls: callsSince(before).length, requestsTo9001or8081: newReqs.length, remote_fetch: kindCount(r.events, "remote_fetch"), declinedNotes: declinedNotes.length });
+    windowEnd(id);
   }
   await A.evaluate(PRELUDE("allow"));
 
