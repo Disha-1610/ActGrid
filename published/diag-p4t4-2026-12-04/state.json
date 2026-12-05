@@ -1,0 +1,18 @@
+{
+  "experiment_id": "diag-p4t4-2026-12-04",
+  "record_version": 2,
+  "config_id": "cfg_0f75599272d58265",
+  "status": "completed",
+  "runs_planned": 12,
+  "runs_finished": 12,
+  "runs_invalid": 0,
+  "attempts_total": 12,
+  "spent_usd": 0.0,
+  "max_workers": 1,
+  "started_at": "2026-12-04T16:32:15.418352Z",
+  "updated_at": "2026-12-05T15:49:55.771344Z",
+  "finished_at": "2026-12-04T16:33:59.729147Z",
+  "halt_reason": null,
+  "published": true,
+  "allow_agent_start": false
+}

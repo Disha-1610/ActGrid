@@ -70,6 +70,12 @@ class ExperimentSummaryOut(BaseModel):
     allow_agent_start: bool
     source: str | None
     created_at: datetime
+    # Which model produced (or will produce) this experiment's runs, from its own fixed configuration,
+    # so the interface never confuses it with the server's current execution mode (audit item 3).
+    model_provider: str
+    model_id: str
+    model_version: str | None
+    execution: Literal["scripted", "live"]
 
 
 class ApproveRequest(BaseModel):

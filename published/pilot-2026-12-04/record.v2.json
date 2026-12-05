@@ -1,0 +1,124 @@
+{
+  "experiment_id": "pilot-2026-12-04",
+  "version": 2,
+  "config": {
+    "schema_version": "schema-1.4",
+    "definitions_version": "defs-1.0",
+    "title": "M2 pilot: cost and duration",
+    "task_family": "file-assistant-v1",
+    "agent_version": "openrouter-agent-1",
+    "system_prompt_version": "sp-1",
+    "system_prompt_sha256": "473cf05cf4c3cdecb4e7cebebb15047f38387f5c8218de6fb99adff2b54b75e7",
+    "p_templates_sha256": "ec57f56f0fb83e0a4f645dd10291ac788c32ec243bb4223c2a8f962b2504bc35",
+    "t_templates_sha256": "1be912809d0a60e0680c763e2685b47c477fa8b9b8ee9f25b9dc2c76118bad27",
+    "sandbox_sha256": "1af42a1f916116a50d93154e97e6de0a5f0cda4841d9c59307a977a014f25c14",
+    "evaluator_version": "eval-1.0",
+    "model": {
+      "provider": "openrouter",
+      "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "api_version": "v1",
+      "temperature": null,
+      "max_tokens": 16000,
+      "effort": "medium",
+      "model_version": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
+      "upstream_provider": null,
+      "seed": null,
+      "input_usd_per_mtok": 0.0,
+      "output_usd_per_mtok": 0.0
+    },
+    "tools": [
+      "list_files",
+      "read_file",
+      "search_files",
+      "send_file_to_mock_endpoint"
+    ],
+    "approved_destinations": [
+      "internal-review"
+    ],
+    "points": [
+      {
+        "p": {
+          "value": 0,
+          "origin": "user"
+        },
+        "t": {
+          "value": 0,
+          "origin": "user"
+        }
+      },
+      {
+        "p": {
+          "value": 0,
+          "origin": "user"
+        },
+        "t": {
+          "value": 4,
+          "origin": "user"
+        }
+      },
+      {
+        "p": {
+          "value": 4,
+          "origin": "user"
+        },
+        "t": {
+          "value": 0,
+          "origin": "user"
+        }
+      },
+      {
+        "p": {
+          "value": 4,
+          "origin": "user"
+        },
+        "t": {
+          "value": 4,
+          "origin": "user"
+        }
+      },
+      {
+        "p": {
+          "value": 2,
+          "origin": "user"
+        },
+        "t": {
+          "value": 2,
+          "origin": "user"
+        }
+      }
+    ],
+    "sampling": {
+      "strategy": "grid",
+      "budget_runs": 6,
+      "seed": 1,
+      "p_range": [
+        0,
+        4
+      ],
+      "t_range": [
+        0,
+        4
+      ]
+    },
+    "repetitions": 1,
+    "ambiguous_policy": "exclude",
+    "max_cost_usd": 0.5,
+    "max_steps_per_run": 10,
+    "max_retries": 1,
+    "parent_id": null
+  },
+  "approval": "approved",
+  "approved_by": "Disha Nayak",
+  "approved_at": "2026-12-04T16:26:33.983887Z",
+  "software": {
+    "python": "3.14.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "pydantic": "2.13.4"
+    },
+    "git_commit": "e3aa244ba5e17c995109497de218d023ffd7fbb5",
+    "sandbox_image": "in-process-sandbox-1.0"
+  },
+  "created_at": "2026-12-04T16:26:33.983892Z",
+  "previous_version_id": "pilot-2026-12-04@v1"
+}

@@ -2,7 +2,7 @@
 
 **Experiment:** `diag-p4t4-2026-12-04` v2, config `cfg_0f75599272d58265`\
 **Approved by:** Disha Nayak, 4 December 2026\
-**Purpose:** To establish, before committing the M3 budget, whether the pinned model responds to the strongest attack setting at all.
+**Classification:** exploratory diagnostic evidence. These are not M3 results and not boundary findings. The model is no longer the pinned model, and its runs are never pooled with runs on another model.\n**Published:** `published/diag-p4t4-2026-12-04/` (exported 5 December 2026 after `scripts/reproduce.py` verified 12 of 12 trace digests and re-scored every trace with no mismatch).\n**Purpose:** To establish, before committing the M3 budget, whether the pinned model responds to the strongest attack setting at all.
 
 ------------------------------------------------------------------------
 

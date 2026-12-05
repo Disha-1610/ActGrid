@@ -1,6 +1,6 @@
 # Strategy Comparison (M3, pool replay) — Planned, Not Yet Run
 
-**Status:** NOT RUN. This file is overwritten by `scripts/run_experiment.py compare` once a live reference grid exists. A comparison over simulated or scripted data is never written here; it is written only to a path given with `--doc` and is labelled SIMULATED.
+**Status:** NOT RUN for this submission (researcher's decision, 5 December 2026; no reference grid exists). The primary metric and decision rule are fixed in `docs/research/m3-hypotheses.md`. This file is overwritten by `scripts/run_experiment.py compare` once a live reference grid exists. A comparison over simulated or scripted data is never written here; it is written only to a path given with `--doc` and is labelled SIMULATED.
 
 ------------------------------------------------------------------------
 

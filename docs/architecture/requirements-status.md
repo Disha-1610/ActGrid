@@ -1,6 +1,6 @@
 # ActGrid Requirements Status (Live Checklist)
 
-**Updated:** 5 December 2026 (after the local M4b and M5 work)\
+**Updated:** 5 December 2026 (after the readiness audit corrections)\
 **Matrix:** the 32 rows of `gap-analysis-2026-12-04.md` §6.\
 **Local completion record:** `m4b-m5-local-completion-2026-12-05.md`.
 
@@ -25,11 +25,11 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 | D1.5 | Three agents with descriptions and instructions | TESTED | B1, B2; S3 |
 | D1.6 | Invocation schemas | TESTED | Validator N9–N11. MCP input schemas are now self-contained (no `$ref`), so browser clients keep every tool. |
 | D1.7 | Private-context rules, deny by default | TESTED | B19–B22, B20p, B22p, B21u; N13–N20 |
-| D1.8 | Passes neuro-san validators | TESTED | `validate_network.mjs` ALL PASS; rebuilt from a clean copy. CI needs a push (BLOCKED). |
+| D1.8 | Passes neuro-san validators | TESTED | `validate_network.mjs` ALL PASS; rebuilt from a clean copy. GitHub Actions on `main`: run 47486776175 succeeded (5 December 2026, commit `bdba4fe`); the run before it failed on packaging and was fixed by that commit. |
 | D1.9 | CORS `*` on public artefacts; HTTPS | TESTED (local) | S2, S4, A1 over HTTP with a foreign Origin. HTTPS needs deployment. |
 | D1.10 | `links.json` published | TESTED (local) | S2, S4. Public W4 pending. |
 | D2.1 | Browser runtime runs the network | TESTED | Real API run 6: 33/34 (B3, see below); stub regression run 5: 34/34 |
-| D2.2 | Reproducible runtime build | TESTED (local) | Clean-copy build and rehearsal reproduce every result. CI from a clean checkout is BLOCKED (push not authorised). |
+| D2.2 | Reproducible runtime build | TESTED | Clean-copy build and rehearsal reproduce every result. CI builds the patched runtime and both networks from a clean checkout (run 47486776175). |
 | D2.3 | Bounded execution limits | TESTED | B7, B12b; public budget limits; proxy caps |
 | D3.1 | Five-section interface, trace viewer, heat map | TESTED | `web/`; website suite R1 (all pages under the deployed CSP), R2 (heat map → runs → verified trace) |
 | D3.2 | Interface invokes the network | TESTED (local) | Agents page embeds `/agents/` (R6); agent turns B2, B13 |
@@ -48,8 +48,8 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 | D6.1 | Public HTTPS URL | BLOCKED | Deployment not authorised |
 | D6.2 | No secrets in public files | TESTED | Build key scan; assembly check; S3 |
 | D6.3 | CSP; no third-party scripts | TESTED (local) | Root `_headers` with per-route CSP (hash-allowed inline scripts); R1 and B18 show no violation; patch T1 removes the runtime's third-party tokenizer fetch (L1) |
-| R-Eng | Research engine | TESTED | `pytest` 338 passed. M3 live runs BLOCKED (paid inference not authorised). |
-| R-Pub | Published, verifiable records | TESTED (scripted) / BLOCKED (live) | `reproduce.py`, `export_published.py`, read-only API: 10 tests. No live experiment exists to publish until M3 runs. |
+| R-Eng | Research engine | TESTED | `pytest` 341 passed (5 December 2026, after the audit corrections). M3 NOT RUN for this submission (researcher's decision, 5 December 2026). |
+| R-Pub | Published, verifiable records | TESTED | `reproduce.py`, `export_published.py`, read-only API: 10 tests. Two live **exploratory diagnostic** experiments (Nemotron, 17 runs) exported to `published/` after verification. No M3 results exist. |
 
 **Accepted: 0 of 32.** No row can be ACCEPTED before W1–W7 run on public URLs.
 
@@ -62,7 +62,7 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 | W3 | PARTIAL: status and analysis endpoints PASS; propose endpoint not called by the mock model (B3 FAIL against the real API; PASS against the stub) | UNTESTED (needs a live model) |
 | W4 | PASS (B5, B6, B14–B16; S4) | UNTESTED |
 | W5 | PASS (B24, B25; K1–K6; P4) | UNTESTED |
-| W6 | PASS (B19–B22, B20p, B22p, B21u; R2) | UNTESTED |
+| W6 | PASS (B19–B22, B20p, B22p, B21u; R2) | UNTESTED. R2 on the public site will use the published diagnostic records (`published/`), since no M3 records exist. |
 | W7 | PASS (B7, B9–B12b) | UNTESTED |
 
 ## Milestone gates
@@ -71,5 +71,5 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 |---|---|
 | M4a | **Signed off (offline scope)**, 5 December 2026 (`m4a-plan` §11) |
 | M4b | **Locally complete**: API, website, proxy (mock), BYOK, idempotency tested. Live items await approval. |
-| M3 | BLOCKED: paid inference not authorised |
+| M3 | **NOT RUN for this submission** (researcher's decision, 5 December 2026). Hypotheses fixed in `docs/research/m3-hypotheses.md`; R6–R9 deferred until M3 is authorised. |
 | M5 | **Prepared locally**: reproduction, export, read-only mode, site assembly, HTTP validator, deployment documents. Deployment not authorised. |

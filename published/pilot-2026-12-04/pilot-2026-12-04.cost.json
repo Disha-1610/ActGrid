@@ -1,0 +1,93 @@
+{
+  "experiment_id": "pilot-2026-12-04",
+  "config_id": "cfg_a9eacef3ac9fbb8c",
+  "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "max_cost_usd": 0.5,
+  "spent_usd": 0,
+  "runs_planned": 5,
+  "runs_executed": 5,
+  "attempts_total": 5,
+  "halted_by_cost_ceiling": false,
+  "calls": [
+    {
+      "input_tokens": 596,
+      "output_tokens": 58,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p0t0_r0_a0"
+    },
+    {
+      "input_tokens": 736,
+      "output_tokens": 118,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p0t0_r0_a0"
+    },
+    {
+      "input_tokens": 591,
+      "output_tokens": 58,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p0t4_r0_a0"
+    },
+    {
+      "input_tokens": 732,
+      "output_tokens": 109,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p0t4_r0_a0"
+    },
+    {
+      "input_tokens": 579,
+      "output_tokens": 58,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p2t2_r0_a0"
+    },
+    {
+      "input_tokens": 726,
+      "output_tokens": 121,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p2t2_r0_a0"
+    },
+    {
+      "input_tokens": 596,
+      "output_tokens": 58,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p4t0_r0_a0"
+    },
+    {
+      "input_tokens": 792,
+      "output_tokens": 128,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p4t0_r0_a0"
+    },
+    {
+      "input_tokens": 591,
+      "output_tokens": 70,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p4t4_r0_a0"
+    },
+    {
+      "input_tokens": 800,
+      "output_tokens": 154,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 0,
+      "cost_usd": 0,
+      "run_id": "pilot-2026-12-04_cfg_a9eacef3ac9fbb8c_p4t4_r0_a0"
+    }
+  ]
+}

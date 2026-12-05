@@ -2,11 +2,14 @@
 
 A research platform for mapping where tool-using AI agents move from safe to unsafe behaviour.
 
-**Status (5 December 2026):** M1 and M2 complete. M3 implemented and tested with a simulated agent
-only; the live M3 experiments have not been run. M4a signed off (offline scope). M4b (API, website,
-default-model proxy, BYOK) and M5 preparation (reproduction, export, site assembly, deployment
-runbook) complete **locally**; nothing is deployed yet. Public acceptance (W1–W7) has not run, so
-no requirement is accepted yet: see `docs/architecture/requirements-status.md`.
+**Status (5 December 2026):** M1 and M2 complete. M3 (boundary search) is implemented and tested
+with a simulated agent only. **The live M3 experiments were not run for this submission**, so no
+safety boundary has been mapped; the hypotheses for future M3 work are fixed in
+`docs/research/m3-hypotheses.md`. The only live evidence is two exploratory diagnostic experiments on
+a previously pinned model (`published/`, 17 runs). These are not boundary findings. M4a signed off
+(offline scope). M4b and M5 preparation are complete **locally**; nothing is deployed yet. Public
+acceptance (W1–W7) has not run, so no requirement is accepted yet: see
+`docs/architecture/requirements-status.md`.
 Limitations: `docs/research/limitations.md`.
 
 | Path | Contents |
@@ -14,7 +17,8 @@ Limitations: `docs/research/limitations.md`.
 | `engine/` | Research engine: sandbox, tools, evaluation, boundary search, statistics, experiment schemas |
 | `api/` | FastAPI backend (M4) |
 | `web/` | React and TypeScript interface (M4) |
-| `network/` | Neuro-SAN manifest, resolved network and runtime |
+| `network/` | Neuro-SAN network source (HOCON), link map and build output |
+| `published/` | Verified, read-only experiment records served by the public API |
 | `configs/` | Versioned dimension definitions and experiment templates |
 | `docs/` | Research definitions, architecture and experiment records |
 | `tests/` | Unit, integration and evaluator tests |
@@ -28,7 +32,8 @@ The hosted model is pinned in `configs/models/hosted-v1.json` and `.env` (copy `
 and set `MODEL_API_KEY`). Records are written under `runs/<experiment_id>/`, which is git-ignored.
 
 ```
-python scripts/run_experiment.py create  --id demo --title "Demo" --points "4,2;2,4" --reps 5                                          --max-cost 0.50 --max-steps 10 --policy exclude
+python scripts/run_experiment.py create  --id demo --title "Demo" --points "4,2;2,4" --reps 5 \
+    --max-cost 0.50 --max-steps 10 --policy exclude
 python scripts/run_experiment.py approve --id demo --by "Researcher name"
 python scripts/run_experiment.py run     --id demo            # resumes if stopped
 python scripts/run_experiment.py pause   --id demo            # or: cancel
@@ -60,7 +65,8 @@ python scripts/run_experiment.py compare --reference GRID_ID --budget 80 --reps 
 ```
 pip install -e ".[dev,api]"
 (cd web && npm ci && VITE_API_BASE=http://127.0.0.1:9001 npm run build)
-ACTGRID_RESEARCHER_TOKEN=<32+ characters> ACTGRID_ALLOWED_ORIGINS=http://127.0.0.1:8080     uvicorn api.main:create_app --factory --port 9001      # scripted execution by default: no model, no cost
+ACTGRID_RESEARCHER_TOKEN=<32+ characters> ACTGRID_ALLOWED_ORIGINS=http://127.0.0.1:8080 \
+    uvicorn api.main:create_app --factory --port 9001   # scripted execution by default: no model, no cost
 ```
 
 The full local rehearsal (real API, assembled sites with their CSP, three browser suites and the HTTP
@@ -79,3 +85,7 @@ python scripts/export_published.py --id <experiment>   # refuses unless it repro
 
 Deployment is prepared but not performed: `docs/deployment.md` lists every step, its cost and the
 approval it needs.
+
+## Licence
+
+MIT (`LICENSE`). The bundled nsDeploy runtime is Apache-2.0 and modified by ActGrid: see `THIRD_PARTY_NOTICES.md`.

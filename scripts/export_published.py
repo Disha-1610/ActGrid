@@ -7,7 +7,12 @@
    is exported.
 3. Record versions, state, summary, boundary, sampling log, cost file, proposal, reports,
    reproduction report and the run directory are copied to <out>/<id>/.
-4. MANIFEST.json lists the SHA-256 of every exported file, the export time and the git commit.
+4. MANIFEST.json lists the SHA-256 of every exported file and two separate provenance blocks:
+   - source_provenance: what produced the runs (git commits, models, execution mode), read from the
+     run records themselves. This never changes when an experiment is re-exported.
+   - export_provenance: the exporter's own git state, captured BEFORE anything is written, so a
+     clean tree is never misreported as dirty, and a dirty tree (uncommitted changes) is never
+     reported as clean.
 5. The original state is marked published.
 The hosted API serves <out> with ACTGRID_READ_ONLY=1 (no write route, no worker).
 """
@@ -37,15 +42,32 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def git_commit() -> str | None:
-    r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode != 0:
-        return None
-    return r.stdout.strip() + ("+uncommitted-changes" if dirty.stdout.strip() else "")
+def git_state() -> dict:
+    """The exporter's git state. Call it before writing anything (audit item 2)."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True)
+    if head.returncode != 0 or status.returncode != 0:
+        return {"commit": None, "working_tree_clean": None, "uncommitted_paths": None}
+    paths = [line for line in status.stdout.splitlines() if line.strip()]
+    return {"commit": head.stdout.strip(), "working_tree_clean": not paths, "uncommitted_paths": len(paths)}
+
+
+def source_provenance(store: Store, eid: str) -> dict:
+    """What produced the runs, from the stored records (not from the exporter's checkout)."""
+    runs = store.load_runs(eid)
+    record = store.load_record(eid)
+    return {
+        "record_software_git_commit": record.software.git_commit,
+        "run_git_commits": sorted({r.environment.git_commit or "unknown" for r in runs}),
+        "models": sorted({f"{r.model.provider}:{r.model.model_id}" + (f"@{r.model.model_version}" if r.model.model_version else "")
+                          for r in runs}),
+        "execution": "scripted" if all(r.model.provider == "scripted" for r in runs) else "live",
+        "runs": len(runs),
+    }
 
 
 def export(store: Store, eid: str, out: Path) -> dict:
+    export_git = git_state()  # before any write, including reproduction.json
     state = store.load_state(eid)
     if state.status is not ExperimentStatus.COMPLETED:
         raise ValueError(f"{eid} is {state.status.value}; only completed experiments are exported")
@@ -66,7 +88,9 @@ def export(store: Store, eid: str, out: Path) -> dict:
     files = {p.relative_to(dest).as_posix(): sha256(p) for p in sorted(dest.rglob("*")) if p.is_file()}
     manifest = {"experiment_id": eid, "record_version": store.load_record(eid).version,
                 "config_id": report["config_id"], "exported_at": datetime.now(timezone.utc).isoformat(),
-                "git_commit": git_commit(), "reproduction": {k: report[k] for k in (
+                "source_provenance": source_provenance(store, eid),
+                "export_provenance": {**export_git, "captured": "before export wrote any file"},
+                "reproduction": {k: report[k] for k in (
                     "definitions_match", "traces_verified", "reevaluated")}, "files": files}
     atomic_write(dest / "MANIFEST.json", json.dumps(manifest, indent=2))
     return manifest

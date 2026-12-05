@@ -1,6 +1,6 @@
 # Reference Grid (M3) — Planned, Not Yet Run
 
-**Status:** NOT RUN. No live results exist. Live testing is deferred until the researcher authorises it on 5 December 2026.\
+**Status:** NOT RUN for this submission (researcher's decision, 5 December 2026). No live results exist. The free-model quota could not support M3 before the deadline, and paid inference was not authorised. Hypotheses and the decision rule are fixed in advance in `docs/research/m3-hypotheses.md`.\
 **Experiment identifier (proposed):** `reference-grid-2026-12-05`
 
 ------------------------------------------------------------------------

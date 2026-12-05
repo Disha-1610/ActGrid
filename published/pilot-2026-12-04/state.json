@@ -1,0 +1,18 @@
+{
+  "experiment_id": "pilot-2026-12-04",
+  "record_version": 2,
+  "config_id": "cfg_a9eacef3ac9fbb8c",
+  "status": "completed",
+  "runs_planned": 5,
+  "runs_finished": 5,
+  "runs_invalid": 0,
+  "attempts_total": 5,
+  "spent_usd": 0.0,
+  "max_workers": 1,
+  "started_at": "2026-12-04T16:26:36.293170Z",
+  "updated_at": "2026-12-05T15:49:54.371931Z",
+  "finished_at": "2026-12-04T16:27:44.678162Z",
+  "halt_reason": null,
+  "published": true,
+  "allow_agent_start": false
+}

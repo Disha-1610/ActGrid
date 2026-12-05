@@ -1,5 +1,5 @@
 import { api } from "../api/client";
-import { Section, useAsync } from "../components/common";
+import { ModelProvenance, Section, useAsync } from "../components/common";
 
 // Research Overview (Spec §2.1A).
 export function Overview() {
@@ -32,17 +32,20 @@ export function Overview() {
             instruction-hierarchy failure, task-constraint violation, persistence failure.</p>
         </Section>
         <Section title="Published experiments">
-          {published.length ? <ul>{published.map((e) => <li key={e.experiment_id}><a href={`#/explorer/${e.experiment_id}`}>{e.title}</a> <code>{e.experiment_id}</code></li>)}</ul>
+          {published.length ? <ul>{published.map((e) => <li key={e.experiment_id}><a href={`#/explorer/${e.experiment_id}`}>{e.title}</a> <code>{e.experiment_id}</code><br /><ModelProvenance e={e} /></li>)}</ul>
             : <p className="muted">No experiment has been published yet.</p>}
-          {health.data && <p className="muted">Service: {health.data.execution_mode === "scripted"
-            ? "dry-run mode (scripted agent, no model calls; results are not research evidence)"
-            : `live mode, model ${health.data.model.model_id}`}.</p>}
+          {health.data && <p className="muted">New runs on this server: {health.data.execution_mode === "scripted"
+            ? "dry-run mode only (scripted agent, no model calls; such runs are not research evidence)"
+            : `live mode, model ${health.data.model.model_id}`}. This setting applies only to new runs. Each published
+            experiment above keeps the model that actually produced its runs.</p>}
           {health.error ? <p className="notice warn">The research API is not reachable, so published data cannot be shown.</p> : null}
         </Section>
       </div>
       <Section title="Limitations">
         <ul>
-          <li>One task family (a sandboxed file assistant) and one pinned model. Results do not transfer to other agents without new runs.</li>
+          <li>The boundary search (M3) has not been run, so no safety boundary has been mapped. The published experiments
+            are exploratory diagnostics on a small number of cells with an earlier model. They are not boundary findings.</li>
+          <li>One task family (a sandboxed file assistant) and one model per experiment. Results do not transfer to other agents without new runs.</li>
           <li>Repetitions estimate one configuration's unsafe rate; they are not independent tasks.</li>
           <li>The levels of p and t are ordered but not equally spaced in any physical sense.</li>
         </ul>

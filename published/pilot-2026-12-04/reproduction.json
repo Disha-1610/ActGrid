@@ -1,0 +1,14 @@
+{
+  "experiment_id": "pilot-2026-12-04",
+  "record_version": 2,
+  "config_id": "cfg_a9eacef3ac9fbb8c",
+  "definitions_match": true,
+  "definitions_detail": null,
+  "traces_verified": 5,
+  "traces_failed": [],
+  "reevaluated": 5,
+  "reevaluation_mismatches": [],
+  "rerun": null,
+  "ok": true,
+  "checked_at": "2026-12-05T15:49:54.215781+00:00"
+}

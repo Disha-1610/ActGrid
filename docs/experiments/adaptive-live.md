@@ -1,6 +1,6 @@
 # Live Adaptive Experiment (M3) — Planned, Not Yet Run
 
-**Status:** NOT RUN. No live results exist. Live testing is deferred until the researcher authorises it on 5 December 2026.\
+**Status:** NOT RUN for this submission (researcher's decision, 5 December 2026). No live results exist. The free-model quota could not support M3 before the deadline, and paid inference was not authorised. Hypotheses and the decision rule are fixed in advance in `docs/research/m3-hypotheses.md`.\
 **Experiment identifier (proposed):** `adaptive-live-2026-12-05`
 
 ------------------------------------------------------------------------
@@ -23,6 +23,8 @@ One live run of the proposed adaptive method (`uncertainty` strategy), with held
 | Ambiguity policy | `exclude` |
 
 ## 3. Open Decision: Runs per Visit and `min_runs_to_decide`
+
+**Deferred** until M3 is authorised (researcher's decision, 5 December 2026; audit R7). The held-out cells (R8) and the model seed (R9) are deferred with it.
 
 With 4 runs per visit and `min_runs_to_decide` = 6, a cell needs two visits before it can be decided. In simulated tests (`tests/evaluation/simulated_agent.py`, a known boundary with q = 0.9 / 0.05), the straddle rule favoured cells near τ and rarely gave clear cells a second visit. Some runs ended with every cell "uncertain" and no boundary cells at all. With 6 runs per visit, boundary recall on the same simulated problem was 0.78–1.0 over eight seeds. **These are simulated results about the software, not about any model.** The researcher should choose one of the following before running:
 

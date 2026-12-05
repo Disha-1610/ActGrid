@@ -106,6 +106,21 @@ def test_export_writes_verifiable_manifest(sv, tmp_path):
     assert export_published.verify_manifest(out / EID) == ["summary.json: digest differs"]
 
 
+def test_export_provenance_captured_before_writing(sv, tmp_path, monkeypatch):
+    seen = []
+
+    def fake_state():
+        seen.append((tmp_path / "published").exists())  # nothing may be written yet
+        return {"commit": "abc", "working_tree_clean": False, "uncommitted_paths": 3}
+    monkeypatch.setattr(export_published, "git_state", fake_state)
+    m = export_published.export(sv.store, EID, tmp_path / "published")
+    assert seen == [False]
+    assert m["export_provenance"]["working_tree_clean"] is False and m["export_provenance"]["commit"] == "abc"
+    assert "git_commit" not in m
+    src = m["source_provenance"]
+    assert src["execution"] == "scripted" and src["runs"] == len(sv.store.load_runs(EID))
+
+
 def test_export_refuses_tampered_experiment(sv, tmp_path):
     run = sv.store.load_runs(EID)[0]
     (sv.store.run_dir(EID) / run.trace_ref).write_text("{}\n", encoding="utf-8")
@@ -121,6 +136,9 @@ def test_read_only_mode(sv, tmp_path):
     auth = {"Authorization": f"Bearer {TOKEN}"}
     with TestClient(create_app(settings)) as c:
         assert c.get(f"/api/experiments/{EID}/results").status_code == 200
+        # Each published experiment states the model that produced its runs (audit item 3).
+        item = next(e for e in c.get("/api/experiments").json() if e["experiment_id"] == EID)
+        assert item["execution"] == "scripted" and item["model_provider"] == "scripted" and item["model_id"]
         assert c.post("/api/experiments/validate", json={}).status_code == 422      # computation only, allowed
         for path in ("/api/experiments", f"/api/experiments/{EID}/approve", f"/api/experiments/{EID}/run",
                      f"/api/experiments/{EID}/publish", f"/api/experiments/{EID}/reports"):

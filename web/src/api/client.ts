@@ -16,6 +16,7 @@ export type Status = "approved" | "running" | "paused" | "cancelled" | "halted" 
 export interface ExperimentSummary {
   experiment_id: string; title: string; version: number; approval: Approval; status: Status | null;
   config_id: string; published: boolean; allow_agent_start: boolean; source: string | null; created_at: string;
+  model_provider: string; model_id: string; model_version: string | null; execution: "scripted" | "live";
 }
 export interface ValidationReport {
   valid: boolean; errors: string[]; warnings: string[]; config_id: string | null;

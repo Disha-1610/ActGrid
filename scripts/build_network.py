@@ -269,6 +269,15 @@ def build(target: str, urls: dict[str, str], site_url: str, out: Path, mock_llm:
     if done.returncode != 0:
         raise BuildError(f"nsDeploy failed ({done.returncode}):\n{done.stdout[-2000:]}\n{done.stderr[-2000:]}")
 
+    # Apache-2.0 §4(a): the redistributed nsDeploy runtime ships with its licence and ActGrid's
+    # notice of modification (audit P3). The patched files carry "ACTGRID PATCH" markers (§4(b)).
+    licence = ns_root / "LICENSE.txt"
+    if not licence.is_file():
+        raise BuildError(f"nsDeploy licence not found at {licence}")
+    (out / "runtime").mkdir(exist_ok=True)
+    shutil.copy2(licence, out / "runtime" / "LICENSE.txt")
+    shutil.copy2(ROOT / "THIRD_PARTY_NOTICES.md", out / "runtime" / "NOTICE.md")
+
     router = declare_proxy(out, proxy_url) if proxy_url else None
     network_json = out / f"{spec['name']}.network.json"
     if not network_json.exists():

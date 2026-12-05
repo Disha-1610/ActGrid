@@ -231,7 +231,10 @@ class ExperimentService:
             experiment_id=eid, title=rec.config.title, version=rec.version, approval=rec.approval,
             status=state.status if state else None, config_id=rec.config.config_id,
             published=bool(state and state.published), allow_agent_start=bool(state and state.allow_agent_start),
-            source=source, created_at=rec.created_at)
+            source=source, created_at=rec.created_at,
+            model_provider=rec.config.model.provider, model_id=rec.config.model.model_id,
+            model_version=rec.config.model.model_version,
+            execution="scripted" if rec.config.model.provider == "scripted" else "live")
 
     def list(self, researcher: bool) -> list[ExperimentSummaryOut]:
         out = []

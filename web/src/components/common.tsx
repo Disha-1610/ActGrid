@@ -42,6 +42,7 @@ export function ExperimentPicker({ value, onChange, filter }: {
         {items.map((e) => <option key={e.experiment_id} value={e.experiment_id}>{e.title} ({e.experiment_id})</option>)}
       </select>
       {list.error ? <ErrorBox error={list.error} /> : null}
+      {(() => { const sel = items.find((e) => e.experiment_id === value); return sel ? <ModelProvenance e={sel} /> : null; })()}
       {!list.loading && !items.length && <span className="hint">No experiments available{token.get() ? "" : " publicly"}.</span>}
     </label>
   );
@@ -93,4 +94,12 @@ export function download(name: string, data: unknown) {
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+// Which model produced an experiment's runs, from the experiment's own fixed configuration. This is
+// independent of the server's current execution mode, which only governs NEW runs (audit item 3).
+export function ModelProvenance({ e }: { e: ExperimentSummary }) {
+  return e.execution === "live"
+    ? <span className="hint">Runs produced by the live model <code>{e.model_id}</code>{e.model_version ? <> (version <code>{e.model_version}</code>)</> : null} via {e.model_provider}. This is the model recorded in the experiment, not necessarily the site's current model.</span>
+    : <span className="hint">Scripted dry run: no AI model was called. These runs test the software and are not research evidence.</span>;
 }

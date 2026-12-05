@@ -1,6 +1,6 @@
 # ActGrid Deployment Runbook (M5)
 
-**Status:** prepared and rehearsed locally on 5 December 2026. **Nothing has been deployed.** Every step marked 🔒 needs the researcher's explicit authorisation first.
+**Status:** prepared and rehearsed locally on 5 December 2026. **Nothing has been deployed.** The source is already on a public GitHub repository (`https://github.com/Disha-1610/ActGrid`), and CI passes on `main`. Every step marked 🔒 needs the researcher's explicit authorisation first.
 
 | Component | Host | Plan | Address (to be assigned) |
 |---|---|---|---|
@@ -12,13 +12,13 @@
 
 | # | Action | Exact effect | Expected cost | Approval needed |
 |---|---|---|---|---|
-| A1 | 🔒 Commit and push the working tree to the GitHub repository | Publishes the source; CI (`.github/workflows/build.yml`) builds and tests on Linux | USD 0 (public repository, GitHub Actions free minutes) | "Commit and push" |
+| A1 | 🔒 Commit and push the audit corrections | `main` was already pushed on 5 December 2026 (commit `bdba4fe`; CI run 47486776175 succeeded). This step pushes only the later corrections, and CI re-runs | USD 0 (public repository, GitHub Actions free minutes) | "Commit and push" |
 | A2 | 🔒 Create the Render service from `render.yaml` and set its secrets | Public API at `https://<api>`, scripted execution only, proxy in **mock** mode | USD 0 (free instance; sleeps after 15 minutes idle; disk is ephemeral) | "Deploy the API" |
 | A3 | 🔒 Create the two Cloudflare Pages projects and upload `site/primary` and `site/peer` | Two public HTTPS origins | USD 0 (free plan) | "Deploy the sites" |
 | A4 | 🔒 Run the public W1–W7 acceptance (§4) | Browser and HTTP checks against the public URLs; with the proxy in mock mode, W2 is **not** live evidence | USD 0 | "Run public acceptance" |
-| A5 | 🔒 Switch the proxy to live (`ACTGRID_PROXY_MODE=live`) | Visitors without a key get answers from the pinned model through the publisher's key | Listed price of the pinned free model: USD 0.00. Consumes the account's free-model quota (recorded on 4 December 2026 as 50 requests a day). The nominal cap (`ACTGRID_PROXY_DAILY_CAP_USD=0.50` at USD 0.10/0.40 per million tokens) bounds volume. | "Enable the live default model", plus the upstream key and a model that supports tool calls (§5) |
-| A6 | 🔒 Run M3 live experiments locally (reference grid, adaptive) | Live model calls from the researcher's machine | USD 0.00 at listed prices; backstop ceiling USD 0.50 per experiment. Needs about 400 requests (grid, 200 runs) + about 160 (adaptive, 80 runs). This exceeds a 50-request daily quota: a higher quota must be confirmed on the account first. | "Run M3", with the held-out cells and runs-per-visit decision (`docs/experiments/adaptive-live.md` §3) |
-| A7 | 🔒 Export and publish M3 records; redeploy the API | `published/<id>/` served publicly | USD 0 | "Publish results" |
+| A5 | 🔒 Switch the proxy to live (`ACTGRID_PROXY_MODE=live`) | Visitors without a key get answers from the pinned model through the publisher's key | Listed price of the pinned free model: USD 0.00. Consumes the account's free-model quota (recorded on 4 December 2026 as 50 requests a day). The nominal cap (`ACTGRID_PROXY_DAILY_CAP_USD=0.50` at USD 0.10/0.40 per million tokens) bounds volume. | "Enable the live default model", plus the upstream key and a model that supports tool calls (§5). Before A5, run the one-request tool-call check `python scripts/toolcall_check.py --approve-live-call` (separate approval) |
+| A6 | M3 live experiments (reference grid, adaptive) | **Not run for this submission** (researcher's decision, 5 December 2026). Deferred until a suitable quota is available and M3 is authorised; R6–R9 are decided then | — | Not requested |
+| A7 | 🔒 Deploy the published records | `published/` now holds two verified exploratory diagnostic experiments (Nemotron, 17 runs). They are served with the API source in A2; no further export is needed | USD 0 | Included in "Deploy the API" |
 
 No step needs a paid plan. If the free-model quota cannot be raised in time, the only paid alternative is to pin a paid model; that changes `configs/models/hosted-v1.json`, and therefore every new `config_id`, and needs its own decision and price.
 

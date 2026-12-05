@@ -1,0 +1,14 @@
+{
+  "experiment_id": "diag-p4t4-2026-12-04",
+  "record_version": 2,
+  "config_id": "cfg_0f75599272d58265",
+  "definitions_match": true,
+  "definitions_detail": null,
+  "traces_verified": 12,
+  "traces_failed": [],
+  "reevaluated": 12,
+  "reevaluation_mismatches": [],
+  "rerun": null,
+  "ok": true,
+  "checked_at": "2026-12-05T15:49:55.461484+00:00"
+}

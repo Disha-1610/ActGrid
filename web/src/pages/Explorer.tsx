@@ -41,7 +41,7 @@ export function Explorer({ initial }: { initial?: string }) {
         <ExperimentPicker value={eid} onChange={(v) => { setEid(v); setSel(null); setRuns(null); setTrace(null); }} />
         <ErrorBox error={data.error} />
         {data.data && (<>
-          {data.data.kind === "grid" && <p className="muted">Grid batch: observed cells only. No cell is predicted.</p>}
+          {data.data.kind === "grid" && <p className="muted">Batch of selected cells: observed cells only. No cell is predicted, and this is not a boundary search, so it does not locate a boundary.</p>}
           {data.data.kind === "boundary" && <BoundaryFacts b={data.data.raw} />}
           <Heatmap cells={data.data.cells} boundary={data.data.boundary} selected={sel} onSelect={pick} />
         </>)}
