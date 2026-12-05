@@ -1,3 +1,5 @@
 # Published records are verified byte-for-byte against SHA-256 digests in each MANIFEST.json.
 # Git must never convert their line endings on any platform (audit item 1).
 published/** -text
+# The nsDeploy patch must stay LF-only, or `git apply` fails on Windows checkouts.
+patches/** -text
