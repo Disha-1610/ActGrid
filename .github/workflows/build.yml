@@ -62,7 +62,7 @@ jobs:
         env:
           NSDEPLOY_ROOT: ${{ github.workspace }}/nsdeploy
         run: |
-          pip install -e ".[dev]"
+          pip install -e ".[dev,api]"   # api extra: integration tests import fastapi
           python -m pytest -q
 
       - name: Build and validate both networks (offline, mock router)
