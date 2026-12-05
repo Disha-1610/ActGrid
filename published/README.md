@@ -18,8 +18,8 @@ Verify a folder: `python -c "import sys; sys.path.insert(0,'scripts'); import ex
 **Provenance.** Each `MANIFEST.json` keeps two provenance records apart:
 
 - `source_provenance` describes what produced the runs, read from the run records: git commit `e3aa244…`, model `openrouter:nvidia/nemotron-3-ultra-550b-a55b:free`, execution `live`. Each run record also keeps the provider's response identifiers.
-- `export_provenance` describes the exporter's own checkout, captured before anything was written: commit `bdba4fe…`, `working_tree_clean: false`. The re-export of 5 December 2026 ran with the audit corrections still uncommitted, and the manifest says so.
+- `export_provenance` describes the exporter's own checkout, captured before anything was written: commit `fa8553d…` (`fa8553da7287eee797879ff19cc8d0763253056b`), `working_tree_clean: true`. Both experiments were exported on 5 December 2026 from that clean commit. The export changed only the export metadata (`MANIFEST.json`, `reproduction.json` and `state.json`). The 34 trace and run-record files are byte-identical to the original records.
 
-**Line endings.** `.gitattributes` marks `published/**` as binary-safe (`-text`), so Git never rewrites these files. On 5 December 2026, fresh clones made with `core.autocrlf` set to `true`, `false` and `input` all verified with no errors. Without the attribute, a `true` clone failed 46 file checksums.
+**Line endings and completeness.** `.gitattributes` marks `published/**` (and `patches/**`) as `-text`, so Git never rewrites these files. Until commit `fa8553d`, a `runs/` rule in `.gitignore` also excluded `published/<id>/runs/`, so the evidence files were missing from the repository. The rule is now anchored (`/runs/`). On 5 December 2026, a fresh clone of the repository made with `core.autocrlf=true` held all 49 published files, and both manifests verified with no missing files and no checksum mismatches.
 
 **Backup.** The original records in the git-ignored `runs/` folder were copied, with SHA-256 checksums (`SHA256SUMS.txt`), to a folder outside the repository on 5 December 2026 (`ActGrid-runs-backup-2026-12-05`, beside the repository).
