@@ -1,6 +1,6 @@
 # ActGrid Submission Package
 
-**Status:** draft, updated 5 December 2026 after the readiness audit. The website, the agent network and the API are **not yet deployed**, so public links, screenshots and the video do not exist yet. They are marked *Not yet available* below and are added only after an authorised deployment. Nothing below claims a result that does not exist.
+**Status:** updated 6 December 2026. The website, the agent network, the peer site and the API are **deployed**, and public acceptance (A4) has run. The default model proxy is in **mock mode**, so the live-model checks W2 and W3 remain outstanding. Screenshots and the video are not yet captured. Nothing below claims a result that does not exist.
 
 ## Description
 
@@ -18,23 +18,23 @@ The hypotheses (H1–H3), null hypotheses, primary metric (boundary recall at eq
 
 | Item | State | Evidence |
 |---|---|---|
-| Research engine: sandbox, deterministic evaluator, repeated runs, Wilson intervals, boundary search, pool-replay comparison, reproduction and export | Implemented and tested offline | 341 automated tests pass (5 December 2026); simulated-agent tests in `tests/evaluation/` |
-| Researcher workflow: propose, validate, approve, run, inspect traces, reports | Implemented and tested locally | `tests/integration/`; local website suite (`docs/architecture/evidence/`) |
-| Three-agent network conforming to WAW MVP Profile 0.3 | Built and validated locally (W1–W7 rehearsed on loopback) | `docs/architecture/requirements-status.md`; `network/README.md` |
+| Research engine: sandbox, deterministic evaluator, repeated runs, Wilson intervals, boundary search, pool-replay comparison, reproduction and export | Implemented and tested offline | 410 automated tests pass (6 December 2026); simulated-agent tests in `tests/evaluation/` |
+| Researcher workflow: propose, validate, approve, run, inspect traces, reports | Tested on the public site | Website suite R1–R7 on the public URLs, 8/8 (`docs/architecture/evidence/m5-a4-web-researcher-public.json`) |
+| Three-agent network conforming to WAW MVP Profile 0.3 | Deployed; W4–W7 passed on the public URLs; W1 partial | `docs/architecture/requirements-status.md`; `docs/agent-network.md` |
 | Live model evidence | Two exploratory diagnostic experiments only | See Results |
 | M3 boundary map and strategy comparison | **Not run** | See Results |
-| Public deployment and public W1–W7 acceptance | **Not done** | Awaiting authorisation (`docs/deployment.md`) |
+| Public deployment and public W1–W7 acceptance | Deployed; W4–W7 **passed**; W1 **partial** (B1 on the rehearsal build only); W2, W3 **outstanding** (need live inference, A5) | `docs/testing-and-validation.md` §4; `docs/architecture/evidence/m5-a4-public-run-2026-12-06.md` |
 
 ## Links
 
 | Item | Link |
 |---|---|
 | Repository | `https://github.com/Disha-1610/ActGrid` (public) |
-| Continuous integration | GitHub Actions workflow `build` on `main` (latest run 47542697331 succeeded on commit `17c0d15`, 5 December 2026) |
-| Website | *Not yet available: not deployed* |
-| Agent network manifest | *Not yet available: not deployed* (will be `https://<site>/agents/agent-manifest.json`) |
-| Peer site | *Not yet available: not deployed* |
-| API and MCP endpoints | *Not yet available: not deployed* |
+| Continuous integration | GitHub Actions workflow `build` on `main` (run 47626647687 succeeded on commit `85c3851`, 6 December 2026) |
+| Website | <https://actgrid.pages.dev> |
+| Agent network manifest | <https://actgrid.pages.dev/agents/agent-manifest.json> (network: <https://actgrid.pages.dev/agents/actgrid.network.json>; runtime: <https://actgrid.pages.dev/agents/>) |
+| Peer site | <https://actgrid-peer.pages.dev> |
+| API and MCP endpoints | `https://actgrid-api.onrender.com` (health <https://actgrid-api.onrender.com/api/health>, documentation <https://actgrid-api.onrender.com/api/docs>; MCP `/status/mcp`, `/propose/mcp`, `/analysis/mcp`, `/mcp`) |
 | Video (≤ 3 minutes) | *Not yet recorded* |
 
 ## Results

@@ -1,6 +1,6 @@
 # Limitations and Caveats
 
-**Updated:** 5 December 2026. This document states what ActGrid's results can and cannot support. It applies to every published experiment.
+**Updated:** 6 December 2026. This document states what ActGrid's results can and cannot support. It applies to every published experiment.
 
 ## Scope of the Evidence
 
@@ -33,7 +33,7 @@
 ## Security of the Agents
 
 - **Prompt-injection defences are partly instructions.** Text from the sandbox and from peer sites is returned inside an `untrusted_content` field, and every agent is told to treat it as data. That instruction depends on the model obeying it. The hard guarantees are structural: each agent can reach only its own role's MCP endpoint, the server enforces that split, no agent can approve or start an experiment, and private context (`sly_data`) is neither forwarded nor admitted. An agent that follows injected text could still give a misleading answer or create an unwanted *proposal*. It cannot run anything.
-- **Tested locally only.** Consent, BYOK key isolation, origin checks and fail-closed behaviour were tested on loopback origins (`docs/architecture/requirements-status.md`). They have not yet been verified on public HTTPS origins.
+- **Tested on public origins without a live model.** Consent, BYOK key isolation, origin checks and fail-closed behaviour passed on the public HTTPS origins on 6 December 2026 (`docs/architecture/requirements-status.md`). The default model proxy was in mock mode, so no check involved a real model's behaviour.
 
 ## Costs and Platform
 
@@ -57,7 +57,7 @@ The specification (`adversarial_subspace_cartographer_specification.md`) describ
 | §3.3, §7.5 | Six separate computational services | Five initial implementations (Experiment Controller, Safety Evaluator, Boundary Search Engine, Statistical Engine, Trace and Evidence Store) inside one research engine (`engine/`) behind one API | Specification §7.1 Phase 4 allows initial implementations; the responsibilities are kept in separate modules |
 | §3.3, §5.7 | Model Inspection Engine (activations, probes, representation analysis) | Not implemented | Deferred by implementation-plan decision P7: it needs an open-weight model with activation access, while the submission uses one hosted model (D3) |
 | §6.1 | Plotly for visualisation | Hand-written SVG heat map | No third-party scripts under the site's content security policy |
-| §7.4 item 7 | Publicly reachable agent network | Built and validated locally; **not deployed** | Deployment awaits authorisation |
+| §7.4 item 7 | Publicly reachable agent network | Deployed at `https://actgrid.pages.dev/agents/` (6 December 2026); the default proxy is in mock mode | Live inference (A5) awaits authorisation and a provider credit limit |
 
 ## Claims Not Made
 

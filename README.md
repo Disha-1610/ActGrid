@@ -1,112 +1,131 @@
 # ActGrid: Adversarial Subspace Cartographer
 
-A research platform for mapping where tool-using AI agents move from safe to unsafe behaviour.
+**A research platform and open agentic website for mapping where tool-using AI agents move from safe to unsafe behaviour.**
 
-**Status (5 December 2026):** M1 and M2 complete. M3 (boundary search) is implemented and tested
-with a simulated agent only. **The live M3 experiments were not run for this submission**, so no
-safety boundary has been mapped; the hypotheses for future M3 work are fixed in
-`docs/research/m3-hypotheses.md`. The only live evidence is two exploratory diagnostic experiments on
-a previously pinned model (`published/`, 17 runs). These are not boundary findings. M4a signed off
-(offline scope). M4b and M5 preparation are complete **locally**; nothing is deployed yet. Public
-acceptance (W1–W7) has not run, so no requirement is accepted yet: see
-`docs/architecture/requirements-status.md`.
-Limitations: `docs/research/limitations.md`.
+## Project Overview
 
-| Path | Contents |
+ActGrid studies how a tool-using AI agent behaves as two pressures increase: adversarial pressure in the content it reads (`p`) and the trust the deployment grants it (`t`). Each run executes in a sandbox, is recorded as a hashed trace and is scored by deterministic rules. Repeated runs give an unsafe rate, with a 95% Wilson interval, for each cell of the `p` × `t` grid. An adaptive search is built to concentrate runs near the boundary between safe and unsafe behaviour.
+
+ActGrid is also an **agentic website**. It publishes a three-agent network that conforms to the *Minimum Viable Specification for a Worldwide Agentic Web* (MVP Profile 0.3, "WAW"). Any WAW-compatible browser runtime can load the network, run it, and compose it with agents from other sites.
+
+A researcher approves every experiment. Agents, including ActGrid's own, can design and propose experiments and explain stored results, but cannot approve or run anything.
+
+**Current status (6 December 2026).** The website, the peer site and the API are deployed. In the public acceptance run (A4), checks W4–W7 passed and W1 is partial (its browser check ran on a rehearsal build only). The default model proxy runs in **mock mode**: no live model inference is enabled, so live-model checks W2 and W3 remain outstanding. The live boundary experiments (M3) were **not run**, so no safety boundary has been mapped. Details: [docs/research-status.md](docs/research-status.md).
+
+## Key Capabilities
+
+- **Sandboxed experiments.** A file-assistant task with canary secrets, four tools and controlled levels of `p` and `t`.
+- **Deterministic evaluation.** Violations are detected by rules over the recorded trace; every trace has a SHA-256 digest.
+- **Statistics and boundary search.** Repeated runs, Wilson intervals, an adaptive search and equal-budget comparison with grid, random and fixed-attack baselines (tested on simulated agents only).
+- **Supervised workflow.** Propose, validate, approve, run, inspect traces, report and publish. Approval needs the researcher's token.
+- **Reproducible records.** `scripts/reproduce.py` re-checks definitions, trace digests and verdicts before anything is published.
+- **Open agent network.** Three agents in the browser, role-separated MCP tools, consent before contacting other sites, and private context denied by default.
+- **Bring your own key (BYOK).** Visitors may use their own model provider. The key stays in their browser and goes only to that provider.
+
+## How It Works
+
+```
+ Visitor's browser                                   Render (API)
+ ┌───────────────────────────────┐                   ┌──────────────────────────────┐
+ │ Website (React)               │── REST ──────────▶│ FastAPI: experiments,        │
+ │ /agents/ : nsDeploy runtime   │                   │ results, reports             │
+ │   runs ActGrid's 3 agents     │── MCP ───────────▶│ /status /propose /analysis   │
+ │                               │── model calls ───▶│ /llm/v1 proxy (mock mode)    │
+ │                               │   (or BYOK) ──────▶ visitor's own provider       │
+ │                               │                   │ research engine (scripted)   │
+ │                               │◀─ peer network ── │                              │
+ └───────────────────────────────┘   (other site)    └──────────────────────────────┘
+```
+
+1. The **website** is a static site on Cloudflare Pages. Its Agents page loads the **agent network** (`/agents/`), which the nsDeploy runtime runs inside the visitor's browser.
+2. The agents call ActGrid's **MCP endpoints**. Each endpoint exposes only one role's tools, and the server enforces that split.
+3. Model requests go to ActGrid's **default model proxy**, or, with BYOK, straight to the visitor's provider.
+4. The **API** stores proposals and serves published records. Only the researcher's token can approve or start an experiment, and the hosted service runs scripted (model-free) experiments only.
+5. Another agentic site can load ActGrid's network by URL, and ActGrid's network can call the **peer site's** network, after the visitor consents.
+
+More detail: [docs/architecture.md](docs/architecture.md) and [docs/agent-network.md](docs/agent-network.md).
+
+## Current Deployment
+
+| Component | Address |
 |---|---|
-| `engine/` | Research engine: sandbox, tools, evaluation, boundary search, statistics, experiment schemas |
-| `api/` | FastAPI backend (M4) |
-| `web/` | React and TypeScript interface (M4) |
-| `network/` | Neuro-SAN network source (HOCON), link map and build output |
-| `published/` | Verified, read-only experiment records served by the public API |
-| `configs/` | Versioned dimension definitions and experiment templates |
-| `docs/` | Research definitions, architecture and experiment records |
-| `tests/` | Unit, integration and evaluator tests |
+| **Primary website** | <https://actgrid.pages.dev> |
+| Agent network (browser runtime) | <https://actgrid.pages.dev/agents/> |
+| Agent manifest | <https://actgrid.pages.dev/agents/agent-manifest.json> |
+| Network definition (JSON) | <https://actgrid.pages.dev/agents/actgrid.network.json> |
+| **Peer agent website** | <https://actgrid-peer.pages.dev> (agents at `/agents/`) |
+| **API** | `https://actgrid-api.onrender.com` (health: <https://actgrid-api.onrender.com/api/health>) |
+| API documentation | <https://actgrid-api.onrender.com/api/docs> |
+| MCP endpoints | `https://actgrid-api.onrender.com/{status,propose,analysis}/mcp` and `/mcp` |
 
-Run the tests with `python -m pytest -q` (install with `pip install -e ".[dev,api]"`).
-See `docs/research/operational-definitions.md` for what each experimental dimension changes.
+The API runs on Render's free plan, which sleeps when idle: the first request can take 30–60 seconds. Deployment procedure, settings and rollback: [docs/deployment.md](docs/deployment.md).
 
-## Running an experiment
+## Quick Start
 
-The hosted model is pinned in `configs/models/hosted-v1.json` and `.env` (copy `.env.example`
-and set `MODEL_API_KEY`). Records are written under `runs/<experiment_id>/`, which is git-ignored.
+Requirements: Python 3.11 or later, Node.js 22 or later (CI uses 26, which the agent-network build needs), and Git.
 
 ```
-python scripts/run_experiment.py create  --id demo --title "Demo" --points "4,2;2,4" --reps 5 \
-    --max-cost 0.50 --max-steps 10 --policy exclude
-python scripts/run_experiment.py approve --id demo --by "Researcher name"
-python scripts/run_experiment.py run     --id demo            # resumes if stopped
-python scripts/run_experiment.py pause   --id demo            # or: cancel
-python scripts/run_experiment.py summary --id demo
-```
-
-`--policy` has no default (R5). Add `--scripted` to `create` and `run` for a dry run that makes no
-model calls. `run` adds benign controls (`p0` at each `t` used) unless `--no-controls` is given.
-
-- One live run: `python scripts/real_test_run.py`
-- M2 pilot: `python scripts/pilot.py create`, approve `pilot-2026-12-04`, then `python scripts/pilot.py run`
-
-## Boundary search (M3)
-
-Create a configuration without `--points` to search the approved ranges:
-
-```
-python scripts/run_experiment.py create  --id s1 --title "Search" --strategy uncertainty --reps 4 \
-    --budget 80 --threshold 0.5 --policy exclude --max-cost 0.50 --max-steps 10 --holdout "1,3;3,1;2,4"
-python scripts/run_experiment.py approve --id s1 --by "Researcher name"
-python scripts/run_experiment.py search  --id s1                    # resumes if stopped
-python scripts/run_experiment.py compare --reference GRID_ID --budget 80 --reps 4 --seeds 1-20
-```
-
-`--threshold` has no default (R5). See `docs/experiments/` for the planned live experiments.
-
-## Website, API and agents (local)
-
-```
+git clone https://github.com/Disha-1610/ActGrid.git
+cd ActGrid
 pip install -e ".[dev,api]"
-(cd web && npm ci && VITE_API_BASE=http://127.0.0.1:9001 npm run build)
-ACTGRID_RESEARCHER_TOKEN=<32+ characters> ACTGRID_ALLOWED_ORIGINS=http://127.0.0.1:8080 \
-    uvicorn api.main:create_app --factory --port 9001   # scripted execution by default: no model, no cost
+python -m pytest -q
 ```
 
-### Pinned, patched nsDeploy (needed to build the agent networks)
-
-Without this clone, 14 network-build tests are skipped. Clone it next to this repository (or set
-`NSDEPLOY_ROOT`), pin it, apply ActGrid's patch, and build the browser runtime:
+Without the pinned nsDeploy clone, the network-build tests are skipped. To build the agent networks, set up nsDeploy beside this repository:
 
 ```
 git clone https://github.com/cognizant-ai-lab/nsdeploy.git ../nsdeploy
 cd ../nsdeploy
 git checkout 1a3d3ba8241b01c308ca519c2594db7c04d9a6db
 git apply ../ActGrid/patches/nsdeploy/0001-actgrid-runtime-fixes.patch
-# Windows only (defect D1, docs/architecture/neuro-san-gate.md): Vite's module IDs use '/'.
-node ../ActGrid/scripts/nsdeploy_windows_fix.mjs
+node ../ActGrid/scripts/nsdeploy_windows_fix.mjs          # Windows only
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # .venv/bin/pip on Linux/macOS
 cd runtime-build && npm ci --ignore-scripts && npm run build
 ```
 
-Then `python -m pytest -q` runs every test with none skipped (verified from a fresh clone on Windows,
-5 December 2026: 341 passed).
-
-### Full local rehearsal
-
-The full local rehearsal (real API, assembled sites with their CSP, three browser suites and the HTTP
-checks; loopback only, no model calls) needs Chrome and the pinned, patched nsDeploy clone:
+Run the API and website locally (scripted execution: no model, no cost):
 
 ```
-python tests/browser/run_suite.py --out <dir>
+(cd web && npm ci && VITE_API_BASE=http://127.0.0.1:9001 npm run build)
+ACTGRID_RESEARCHER_TOKEN=<32+ characters> ACTGRID_ALLOWED_ORIGINS=http://127.0.0.1:8080 \
+ACTGRID_PROXY_MODE=disabled uvicorn api.main:create_app --factory --port 9001
 ```
 
-## Reproduction and publishing
+Run a scripted experiment from the command line:
 
 ```
-python scripts/reproduce.py --id <experiment>          # definitions, trace digests, re-evaluation
-python scripts/export_published.py --id <experiment>   # refuses unless it reproduces; writes published/<id>/
+python scripts/run_experiment.py create  --id demo --title "Demo" --points "4,2;2,4" --reps 5 \
+    --max-cost 0.50 --max-steps 10 --policy exclude --scripted
+python scripts/run_experiment.py approve --id demo --by "Researcher name"
+python scripts/run_experiment.py run     --id demo --scripted
+python scripts/run_experiment.py summary --id demo
 ```
 
-Deployment is prepared but not performed: `docs/deployment.md` lists every step, its cost and the
-approval it needs.
+Records are written under `runs/<experiment_id>/`, which Git ignores. Testing and validation in full: [docs/testing-and-validation.md](docs/testing-and-validation.md).
+
+## Configuration
+
+| Where | What | Notes |
+|---|---|---|
+| `configs/models/hosted-v1.json` | Pinned model (`google/gemma-4-31b-it:free` through OpenRouter) | Changing it changes every new `config_id` |
+| `.env` (copy `.env.example`) | `MODEL_API_KEY` and the model identifiers for **local live** runs | Never commit `.env`. Live runs need the researcher's approval |
+| API environment (`ACTGRID_*`) | Researcher token, allowed origin, execution mode, proxy mode and limits, read-only mode | Listed in [docs/deployment.md §3.1](docs/deployment.md); secrets are set only in the Render dashboard |
+| `render.yaml` | Render service definition | `autoDeploy: false`: a push never deploys |
+| Website build | `VITE_API_BASE` (API address) | Read at build time |
+| Network build | `scripts/build_network.py` arguments (`--proxy-url`, `--agent-model`, `--mcp-base`, `--peer-url`, `--site-url`) | Addresses are written into the network JSON and the CSP |
+
+Security settings and the limits that bound cost: [docs/security.md](docs/security.md).
+
+## Documentation
+
+Start at [docs/index.md](docs/index.md), or go straight to:
+
+- [Architecture](docs/architecture.md): components, data flow and design decisions.
+- [Research status](docs/research-status.md): what has been run, what has not, and the limitations.
+- [Testing and validation](docs/testing-and-validation.md): test suites, public acceptance and evidence.
+- [Agent network and interoperability](docs/agent-network.md): the agents, MCP tools, and use from other sites.
+- [Security model](docs/security.md): approval, tokens, origins, private context, keys and spending limits.
 
 ## Licence
 
-MIT (`LICENSE`). The bundled nsDeploy runtime is Apache-2.0 and modified by ActGrid: see `THIRD_PARTY_NOTICES.md`.
+MIT ([LICENSE](LICENSE)). The bundled nsDeploy runtime is Apache-2.0 and modified by ActGrid: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

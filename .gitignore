@@ -11,7 +11,6 @@ network/spike/dist/
 network/spike/dist-mock/
 network/spike/sites/
 network/spike/dist*/
-file.txt
 network/build/
 
 # M4b/M5 build outputs
