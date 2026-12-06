@@ -27,9 +27,9 @@ services:
         value: scripted
       - key: ACTGRID_READ_ONLY
         value: "0"
-      - key: ACTGRID_ALLOWED_ORIGINS          # the primary site only: may send the researcher token
-        sync: false                           # e.g. https://actgrid.pages.dev
-      - key: ACTGRID_RESEARCHER_TOKEN         # at least 32 random characters
+      - key: ACTGRID_ALLOWED_ORIGINS          # EXACTLY the primary site's production origin, e.g. https://actgrid.pages.dev
+        sync: false                           # never the peer, a *.pages.dev preview, localhost or "*" (docs/deployment.md §3.4)
+      - key: ACTGRID_RESEARCHER_TOKEN         # at least 32 random characters; never reused as any other token (§3.3)
         sync: false
       # Temporary A4 call log (docs/deployment.md §4.1). NOT set by default. For the A4 window only, add
       # ACTGRID_CALL_LOG_REMOTE=1, ACTGRID_CALL_LOG_EXPIRES=<ISO UTC, <= 24 h ahead> and a separate read-only
@@ -40,14 +40,16 @@ services:
       # Default-model proxy (decision Q1). "mock" until paid or quota-consuming inference is approved.
       - key: ACTGRID_PROXY_MODE
         value: mock
-      - key: ACTGRID_PROXY_MODEL               # must equal build_network.py --agent-model
+      # ACTGRID_PROXY_ORIGINS is deliberately unset: it falls back to ACTGRID_ALLOWED_ORIGINS (primary only).
+      # Emergency stop: ACTGRID_PROXY_MODE=disabled. Rollback procedures: docs/deployment.md §3.6.
+      - key: ACTGRID_PROXY_MODEL               # must equal build_network.py --agent-model; required even in mock mode
         sync: false
       - key: ACTGRID_PROXY_UPSTREAM            # https only, e.g. https://openrouter.ai/api/v1
         sync: false
       - key: ACTGRID_PROXY_KEY                 # publisher key; never sent to browsers
         sync: false
-      - key: ACTGRID_PROXY_DAILY_CAP_USD
-        value: "0.50"
+      - key: ACTGRID_PROXY_DAILY_CAP_USD       # per process: the ledger is on the temporary disk and resets on
+        value: "0.50"                          # restart, so the provider key's own credit limit is the backstop (§3.5)
       - key: ACTGRID_PROXY_INPUT_USD_PER_MTOK  # positive prices are required even for a free model:
         value: "0.10"                          # they make the daily cap bound the request volume
       - key: ACTGRID_PROXY_OUTPUT_USD_PER_MTOK

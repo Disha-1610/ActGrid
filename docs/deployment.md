@@ -60,6 +60,111 @@ python scripts/assemble_site.py --public --api-origin https://<api> --primary-or
 2. Pages: upload `site/primary` to the primary project and `site/peer` to the peer project. Pages reads `_headers` only at the webroot; the assembly already places it there.
 3. If an address differs from the one built in, rebuild (§2) and upload again; the URLs are part of the network JSON.
 
+**Order of addresses.** The network JSON and the CSP contain all three origins, so the addresses must be known before the build. First create the Render service and both Pages projects, which fixes `<api>`, `<site>` and `<peer>`. Then build (§2), upload, and set `ACTGRID_ALLOWED_ORIGINS` last.
+
+### 3.1 Render: API service (A2)
+
+The service is defined by `render.yaml` (Blueprint). `autoDeploy: false`, so a push to `main` never deploys by itself. Each deployment is started by hand from the dashboard.
+
+| Setting | Value on Render | Stored as | Notes |
+|---|---|---|---|
+| `ACTGRID_EXECUTION_MODE` | `scripted` | `render.yaml` | Paid experiments cannot run on the host. **Never `live`.** |
+| `ACTGRID_RUNS_ROOT` | `published` | `render.yaml` | Temporary disk. A restart brings back the repository's `published/` exactly. |
+| `ACTGRID_READ_ONLY` | `0` | `render.yaml` | Set to `1` for the read-only fallback (§3.6). |
+| `ACTGRID_TRUST_FORWARDED_FOR` | `1` | `render.yaml` | Render's proxy sets `X-Forwarded-For`. Quotas are counted per client. |
+| `ACTGRID_PROXY_MODE` | `mock` | `render.yaml` | `live` only after A5. `disabled` is the emergency stop. |
+| `ACTGRID_PROXY_DAILY_CAP_USD`, `…_INPUT/OUTPUT_USD_PER_MTOK`, `…_PER_MINUTE`, `…_PER_DAY`, `…_MAX_TOKENS` | `0.50`, `0.10`/`0.40`, `10`, `200`, `1024` | `render.yaml` | See §3.5 |
+| `ACTGRID_ALLOWED_ORIGINS` | `https://<site>` | Secret (dashboard) | See §3.4 |
+| `ACTGRID_RESEARCHER_TOKEN` | random, 32+ characters | Secret (dashboard) | See §3.3 |
+| `ACTGRID_PROXY_MODEL` | equal to `build_network.py --agent-model` | Secret (dashboard) | Required in mock mode too. Without it the service will not start. |
+| `ACTGRID_PROXY_UPSTREAM`, `ACTGRID_PROXY_KEY` | leave empty until A5 | Secret (dashboard) | The key is only needed in live mode and is never sent to browsers. |
+| `ACTGRID_CALL_LOG_*` | **not set** | — | Only during the A4 window (§4.1). |
+
+Secrets (`sync: false`) are typed only into the dashboard (*Environment*). They are never stored in the repository, `.env.example`, evidence files or shell history. Leave `ACTGRID_PROXY_ORIGINS` unset. It then falls back to `ACTGRID_ALLOWED_ORIGINS`, so only the primary site may use the proxy. Peer sites use their own visitors' routers (WAW §3.2).
+
+**Check after deployment:** `GET https://<api>/api/health` returns 200. A request to an approval route without a token returns 401. A request with `Origin: https://<peer>` and an `Authorization` header returns 403.
+
+### 3.2 Cloudflare Pages: primary and peer sites (A3)
+
+There are two **separate** Pages projects, so the two sites have two distinct origins. W4 needs a real cross-origin peer. The projects are uploaded directly; neither is connected to Git, so a push cannot change a public site.
+
+```
+npx wrangler pages project create <site-project> --production-branch main
+npx wrangler pages project create <peer-project> --production-branch main
+npx wrangler pages deploy site/primary --project-name <site-project> --branch main
+npx wrangler pages deploy site/peer    --project-name <peer-project> --branch main
+```
+
+- **HTTPS:** Pages serves `https://<project>.pages.dev` with a managed certificate and redirects HTTP to HTTPS. No setting is needed. `_origins()`, `build_network.py` and `targets.mjs` all refuse a public origin that is not HTTPS.
+- **Preview addresses** (`https://<hash>.<project>.pages.dev`) are different origins. They are deliberately **not** in `ACTGRID_ALLOWED_ORIGINS`, and the network JSON does not point to them. Only the production address counts as the site.
+
+| Site | Path | Content | Indexed |
+|---|---|---|---|
+| Primary | `/` | React website (`web/dist`) | yes |
+| Primary | `/agents/` | Production ActGrid bundle (proxy router) | yes |
+| Primary | `/agents-rehearsal/` | Mock-router build, A4 only (§4.2) | `noindex` |
+| Peer | `/` | Landing page | yes |
+| Peer | `/agents/` | `actgrid_peer_probe` bundle | yes |
+| Peer | `/bad/` | Invalid-network fixture (B11) | `noindex` |
+
+Before uploading, `site/assembly-report.json` must show every check passed (§2, step 4).
+
+### 3.3 Separate tokens
+
+| Token | Where it is set | Grants | Never |
+|---|---|---|---|
+| Researcher token (`ACTGRID_RESEARCHER_TOKEN`) | Render, permanently | Approval and other researcher write routes | Used for the call log, put in a file, or sent from any origin other than `<site>` |
+| Call-log token (`ACTGRID_CALL_LOG_TOKEN`) | Render, **during A4 only** | `GET /api/test/call-log` only (read-only) | The same as the researcher token (the service refuses to start), or kept after A4 |
+| A4 researcher token | Render, **during A4 only**, in place of the permanent one | As the researcher token | Kept after A4: rotate it in §4.3 |
+| Provider key (`ACTGRID_PROXY_KEY`) | Render, after A5 | Upstream inference | Sent to a browser, or used for anything else |
+
+Generate each token separately, for example `python -c "import secrets; print(secrets.token_urlsafe(48))"` (64 characters). The API enforces the 32-character minimum and the distinctness rule when it starts. Keep the tokens in a password manager only.
+
+### 3.4 `ACTGRID_ALLOWED_ORIGINS`
+
+Set it to **exactly** the production origin of the primary site: `https://<site>`. It is a scheme and host only. Leave out the path, the trailing slash (although one is tolerated) and `*`, because the service refuses `*` when it starts.
+
+- Leave out the **peer**. Peer browsers need only the routes without credentials, which answer any origin. Adding the peer would let that origin send the researcher token.
+- Leave out **preview** and **localhost** origins in production.
+- If a custom domain is added later, replace the value with the custom origin. Rebuild and re-upload, because the origins are also in the network JSON and the CSP.
+
+### 3.5 Spending limits (confirm before A2 and again before A5)
+
+| Limit | Where | Value | Survives a restart? |
+|---|---|---|---|
+| Host runs scripted only | `ACTGRID_EXECUTION_MODE=scripted` | No model call from experiments | yes (configuration) |
+| Proxy in mock mode | `ACTGRID_PROXY_MODE=mock` | No upstream call, USD 0 | yes (configuration) |
+| Proxy daily cap | `ACTGRID_PROXY_DAILY_CAP_USD=0.50` at USD 0.10/0.40 per million tokens | Worst-case cost is reserved before each call | **no**: see below |
+| Rate per client | 10 per minute, 200 per day | — | **no** (in memory) |
+| Output size | `ACTGRID_PROXY_MAX_TOKENS=1024`, `n=1`, pinned model only | — | yes |
+| Public proposals | USD 5 and 400 runs each (defaults) | Proposals only: approval needs the researcher token | yes |
+| **Provider key limit** | Provider dashboard (e.g. OpenRouter key credit limit) | Set to **USD 0** or the smallest possible amount, free models only | **yes**. This is the backstop. |
+| Hosting | Render Free, Cloudflare Pages Free, no payment method attached | USD 0 | yes |
+
+**Known limitation.** The proxy's daily ledger is written under `ACTGRID_RUNS_ROOT` (`published/.api/proxy/`), which is on Render's temporary disk. A restart or redeployment, including a free-instance wake-up after sleep, therefore resets the day's recorded spend, and the in-memory rate counters reset too. The USD 0.50 cap is a per-process bound, not a hard daily bound. Before A5, the limit on the provider key must therefore be set and confirmed. In mock mode this does not matter, because nothing is spent.
+
+Confirmation checklist (record the date and initials in the A2/A5 approval):
+
+- [ ] Render: the service is on the Free plan, and no paid plan or add-on is selected.
+- [ ] Cloudflare: both projects are on the Free plan, and no Workers Paid or Functions usage is enabled.
+- [ ] `ACTGRID_EXECUTION_MODE=scripted` and `ACTGRID_PROXY_MODE=mock` in the dashboard.
+- [ ] Before A5 only: the provider key has a credit limit, and the pinned model's listed price is USD 0.00.
+
+### 3.6 Rollback procedures
+
+| Situation | Action | Time |
+|---|---|---|
+| Proxy misbehaving or spending | Set `ACTGRID_PROXY_MODE=disabled` (or `mock`) in Render and save. The service restarts. Revoke `ACTGRID_PROXY_KEY` at the provider if in doubt. | minutes |
+| Abuse of the public write routes | Set `ACTGRID_READ_ONLY=1`. Every write route and write tool returns 403, and published records stay readable. | minutes |
+| Bad API deployment | Render → *Events* → *Rollback* on the last good deployment. Render's rollback restores the code but not the environment variables, so restore any changed variable by hand. | minutes |
+| Bad site upload | Pages project → *Deployments* → *Rollback to this deployment* on the previous production deployment, for each project concerned. | seconds |
+| Token leaked | Replace `ACTGRID_RESEARCHER_TOKEN` (or the log token) with a new value and restart. The old value is useless immediately. | minutes |
+| Call log left on after A4 | Follow §4.3. If it is forgotten, the log switches itself off at `ACTGRID_CALL_LOG_EXPIRES` (at most 24 hours). | — |
+| Withdraw everything | Suspend the Render service. Delete or pause both Pages projects. No data outside `published/` (which stays in the repository) is lost. | minutes |
+| Source regression | `git revert` on `main` and push (A1-type approval). Because `autoDeploy: false`, nothing changes publicly until a manual deployment. | — |
+
+Record the IDs of the last good deployments (Render deploy ID; both Pages deployment IDs) in the approval note after each A2/A3, so that a rollback target is known in advance.
+
 ## 4. Public Acceptance (🔒 A4)
 
 ```
