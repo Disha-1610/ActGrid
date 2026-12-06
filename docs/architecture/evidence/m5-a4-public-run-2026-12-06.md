@@ -1,0 +1,36 @@
+# A4 public run, 6 December 2026 (partial)
+
+Targets: primary `https://actgrid.pages.dev` (deployment `862d1c38-9b2c-421f-8512-af2fc807bd29`), peer `https://actgrid-peer.pages.dev` (deployment `9eb591ab-ef89-478a-8e5b-48527c0773d2`), API `https://actgrid-api.onrender.com`. Execution mode `scripted`; proxy mode `mock`; no live model was called.
+
+| File | Suite | Result |
+|---|---|---|
+| `m5-validate-network-public.json` | `scripts/validate_network.py` | PASS 8, FAIL 0 |
+| `m5-a4-browser-drive-public.json` | `tests/browser/drive.mjs`, `ACTGRID_TEST_AGENTS_PATH=/agents-rehearsal/` | PASS 27, FAIL 0, UNVERIFIED 7 |
+| `m5-a4-w2-w5-browser-public.json` | `tests/browser/drive_w2.mjs` | PASS 11, FAIL 0 |
+
+**Deviation.** The Cloudflare Pages edge refused Python's default `Python-urllib` User-Agent with error 1010 (HTTP 403) on both sites. Browsers and curl received HTTP 200. `validate_network.py` was therefore run unchanged through `m5-a4-run-validate-wrapper.py`, which sets only the User-Agent to `actgrid-acceptance/1.0`. No assertion was changed.
+
+**Not yet complete.**
+
+- The 7 UNVERIFIED checks (B3, B4, B9, B13, B16, B24 and B25) need the temporary call log (deployment.md §4.1). It was not enabled for this run.
+- R3 (`drive_web.mjs`, state-changing) was not run.
+- W2 and W3 need live inference (A5). P2 in `drive_w2.mjs` was answered by the mock proxy and is not W2 evidence.
+
+## Second run with the remote call log (same day)
+
+`ACTGRID_CALL_LOG_REMOTE=1` (expiry `2026-12-07T06:00:00Z`) with a dedicated A4 researcher token and a separate log token, both passed only through the environment. File: `m5-a4-browser-drive-public-calllog.json`. Result: **PASS 33, FAIL 1**.
+
+- B4, B9, B13, B16, B24 and B25 now PASS with server-side confirmation.
+- **B3 FAIL**: the logged calls reached `analysis` and `status` but not `propose`. This is the expected mock-mode result (deployment.md §4, W3 and "B3 locally"): the mock model cannot build a valid proposal, so `validate_experiment` is never called. W3 stays open until A5.
+
+## R3: researcher workflow (state-changing, approved by the researcher)
+
+`tests/browser/drive_web.mjs` with `ACTGRID_TEST_ALLOW_WRITES=1` and the A4 researcher token from the environment. File: `m5-a4-web-researcher-public.json`. Result: **PASS 8, FAIL 0** (R1–R7, R3b). Created, approved, ran (scripted, USD 0), reported and published `exp_f0f4e36a_d8730d`, titled `[A4-TEST] Website acceptance (scripted, delete after A4)`. The restart in the §4.3 cleanup removes it.
+
+## Cleanup (deployment.md §4.3), verified
+
+After the researcher removed the three `ACTGRID_CALL_LOG_*` settings, rotated `ACTGRID_RESEARCHER_TOKEN` and restarted the service: `GET /api/test/call-log` returned 404 with and without the former log token; `GET /api/experiments` listed 2 experiments, none `[A4-TEST]`; `exp_f0f4e36a_d8730d` returned 404; the A4 researcher token received 401 on an approval route.
+
+## Follow-up: validator User-Agent fixed
+
+`scripts/validate_network.py` now sends its own User-Agent (regression test `tests/unit/test_validate_network_client.py`; deployment.md §5). Rerun against the public URLs without the wrapper: PASS 8, FAIL 0. `m5-a4-run-validate-wrapper.py` is kept only as the record of how `m5-validate-network-public.json` was produced.

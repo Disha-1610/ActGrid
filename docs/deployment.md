@@ -60,7 +60,11 @@ python scripts/assemble_site.py --public --api-origin https://<api> --primary-or
 2. Pages: upload `site/primary` to the primary project and `site/peer` to the peer project. Pages reads `_headers` only at the webroot; the assembly already places it there.
 3. If an address differs from the one built in, rebuild (§2) and upload again; the URLs are part of the network JSON.
 
-**Order of addresses.** The network JSON and the CSP contain all three origins, so the addresses must be known before the build. First create the Render service and both Pages projects, which fixes `<api>`, `<site>` and `<peer>`. Then build (§2), upload, and set `ACTGRID_ALLOWED_ORIGINS` last.
+**Order of addresses.** The network JSON and the CSP contain all three origins, so the addresses must be known before the build. The API also refuses to start without `ACTGRID_ALLOWED_ORIGINS` whenever the proxy is not `disabled` (mock mode included), so the primary origin must exist before the Render service first starts. The order is:
+
+1. Create both Pages projects (§3.2, the two `project create` commands only, without uploading anything). Read each production address with `npx wrangler pages project list`. It is normally `https://<project>.pages.dev`, but Cloudflare may give a different subdomain if the name is taken, so use the address that is listed. This fixes `<site>` and `<peer>`.
+2. Create the Render service (§3.1) with `ACTGRID_ALLOWED_ORIGINS=https://<site>` already set. This fixes `<api>`. If the service was created without it and failed to start, add the variable and redeploy it by hand.
+3. Build (§2) with the three real addresses, then upload both sites (§3.2).
 
 ### 3.1 Render: API service (A2)
 
@@ -74,7 +78,7 @@ The service is defined by `render.yaml` (Blueprint). `autoDeploy: false`, so a p
 | `ACTGRID_TRUST_FORWARDED_FOR` | `1` | `render.yaml` | Render's proxy sets `X-Forwarded-For`. Quotas are counted per client. |
 | `ACTGRID_PROXY_MODE` | `mock` | `render.yaml` | `live` only after A5. `disabled` is the emergency stop. |
 | `ACTGRID_PROXY_DAILY_CAP_USD`, `…_INPUT/OUTPUT_USD_PER_MTOK`, `…_PER_MINUTE`, `…_PER_DAY`, `…_MAX_TOKENS` | `0.50`, `0.10`/`0.40`, `10`, `200`, `1024` | `render.yaml` | See §3.5 |
-| `ACTGRID_ALLOWED_ORIGINS` | `https://<site>` | Secret (dashboard) | See §3.4 |
+| `ACTGRID_ALLOWED_ORIGINS` | `https://<site>` | Secret (dashboard) | See §3.4. **Required at the first start**: create the primary Pages project first. |
 | `ACTGRID_RESEARCHER_TOKEN` | random, 32+ characters | Secret (dashboard) | See §3.3 |
 | `ACTGRID_PROXY_MODEL` | equal to `build_network.py --agent-model` | Secret (dashboard) | Required in mock mode too. Without it the service will not start. |
 | `ACTGRID_PROXY_UPSTREAM`, `ACTGRID_PROXY_KEY` | leave empty until A5 | Secret (dashboard) | The key is only needed in live mode and is never sent to browsers. |
@@ -240,4 +244,5 @@ Tokens are passed only through the environment and are never written to evidence
 - **Free Render instance:** sleeps when idle (first request about 30–60 seconds); the disk is ephemeral, so public proposals are lost on restart. Published records are part of the deployed source and survive.
 - **Proxy model:** the agents need a model that supports tool calls through the OpenAI chat-completions format. Whether the pinned free model does so through OpenRouter has not been verified (no live call was authorised). Verify it in A5 with one call before W2.
 - **B3 locally:** the deterministic mock model passes the user's sentence as the `proposal` argument; the browser adapter rejects it against the real schema before sending. Only a real model can complete W3's propose step.
+- **Cloudflare error 1010 (client User-Agent):** the Pages edge refuses Python's default `Python-urllib/x.y` User-Agent with HTTP 403 (error 1010) on both sites; this cannot be switched off on `*.pages.dev`. Browsers, curl, Node `fetch`, `requests`, `httpx`, `aiohttp`, Go and Java clients, and requests with no User-Agent, received 200 (6 December 2026). `scripts/validate_network.py` therefore sends its own User-Agent (`tests/unit/test_validate_network_client.py`). Third-party agents that read the network files with bare `urllib` must set a User-Agent of their own.
 - **Runtime limits** are fixed by nsDeploy (12 peer calls, 48 agent invocations, 180 seconds per query).

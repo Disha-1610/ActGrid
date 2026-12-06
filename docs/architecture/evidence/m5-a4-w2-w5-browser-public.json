@@ -1,0 +1,1480 @@
+{
+  "suite": "w2-w5-browser-v1",
+  "targets": {
+    "SITE": "https://actgrid.pages.dev",
+    "PEER": "https://actgrid-peer.pages.dev",
+    "API": "https://actgrid-api.onrender.com",
+    "PROXY_SITE": "https://actgrid.pages.dev",
+    "AGENTS_PATH": "/agents/",
+    "EXPERIMENT": "diag-p4t4-2026-12-04",
+    "PUBLIC": true,
+    "HOSTS": [
+      "127.0.0.1",
+      "actgrid.pages.dev",
+      "actgrid-peer.pages.dev",
+      "actgrid-api.onrender.com"
+    ]
+  },
+  "results": [
+    {
+      "id": "P1",
+      "label": "keyless session routes through the declared proxy",
+      "status": "PASS",
+      "detail": {
+        "llm": {
+          "baseUrl": "https://actgrid-api.onrender.com/llm/v1",
+          "mock": false,
+          "proxy": true
+        },
+        "userRouter": {
+          "baseUrl": "https://actgrid-api.onrender.com/llm/v1",
+          "mock": false,
+          "proxy": true
+        },
+        "hasKey": false
+      }
+    },
+    {
+      "id": "P2",
+      "label": "keyless turn answered by the default model via the proxy (W2 rehearsal; proxy MOCK, not live)",
+      "status": "PASS",
+      "detail": {
+        "answer": "(default-model rehearsal) Received: Summarise what ActGrid measures.",
+        "proxyCalls": 2
+      }
+    },
+    {
+      "id": "P3",
+      "label": "keyless model calls carry no visitor key",
+      "status": "PASS",
+      "detail": [
+        "Bearer demo",
+        null
+      ]
+    },
+    {
+      "id": "P4",
+      "label": "peer compiled into the keyless session runs on the caller's router (peer cannot redirect it)",
+      "status": "PASS",
+      "detail": {
+        "peerDeclared": {
+          "base_url": "browser://mock",
+          "mock": true,
+          "byok_router": "https://api.openai.com/v1",
+          "mock_router": "browser://mock"
+        },
+        "compiledLlm": {
+          "baseUrl": "https://actgrid-api.onrender.com/llm/v1",
+          "mock": false,
+          "proxy": true
+        },
+        "network": "actgrid_peer_probe"
+      }
+    },
+    {
+      "id": "K1",
+      "label": "with a BYOK key the router upgrades to byok_router",
+      "status": "PASS",
+      "detail": {
+        "llm": {
+          "baseUrl": "https://api.openai.com/v1",
+          "mock": false,
+          "proxy": false
+        },
+        "userRouter": {
+          "baseUrl": "https://api.openai.com/v1",
+          "mock": false,
+          "proxy": false
+        },
+        "hasKey": true
+      }
+    },
+    {
+      "id": "K2",
+      "label": "BYOK model request goes to api.openai.com (blocked from leaving loopback), none to the proxy",
+      "status": "PASS",
+      "detail": {
+        "provider": [
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "POST https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+          "OPTIONS https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED"
+        ],
+        "proxy": 0,
+        "turnError": "rejected: ProviderError: Couldn’t connect to the AI router at api.openai.com. Check that the URL is correct, the service is running, and it allows browser reque"
+      }
+    },
+    {
+      "id": "K3",
+      "label": "the key appears in no request to any other host",
+      "status": "PASS",
+      "detail": []
+    },
+    {
+      "id": "K4",
+      "label": "peer compiled into the BYOK session gets the caller's router; the peer manifest cannot change it",
+      "status": "PASS",
+      "detail": {
+        "peerDeclared": {
+          "base_url": "browser://mock",
+          "mock": true,
+          "byok_router": "https://api.openai.com/v1",
+          "mock_router": "browser://mock"
+        },
+        "compiledLlm": {
+          "baseUrl": "https://api.openai.com/v1",
+          "mock": false,
+          "proxy": false
+        },
+        "network": "actgrid_peer_probe"
+      }
+    },
+    {
+      "id": "K5",
+      "label": "key absent from the peer origin's storage and from the page URL",
+      "status": "PASS",
+      "detail": {
+        "peerStorageBytes": 22,
+        "href": "https://actgrid.pages.dev/agents/"
+      }
+    },
+    {
+      "id": "K6",
+      "label": "the proxy saw no traffic during the BYOK turn",
+      "status": "PASS",
+      "detail": {
+        "beforeKeyless": {
+          "mode": "mock",
+          "model": "google/gemma-4-31b-it:free",
+          "per_minute": 10,
+          "per_day": 200,
+          "max_tokens": 1024,
+          "spent_usd": 0,
+          "reserved_usd": 0,
+          "requests": 0,
+          "cap_usd": 0.5
+        },
+        "beforeByok": {
+          "mode": "mock",
+          "model": "google/gemma-4-31b-it:free",
+          "per_minute": 10,
+          "per_day": 200,
+          "max_tokens": 1024,
+          "spent_usd": 0.0002943,
+          "reserved_usd": 0,
+          "requests": 1,
+          "cap_usd": 0.5
+        },
+        "afterByok": {
+          "mode": "mock",
+          "model": "google/gemma-4-31b-it:free",
+          "per_minute": 10,
+          "per_day": 200,
+          "max_tokens": 1024,
+          "spent_usd": 0.0002943,
+          "reserved_usd": 0,
+          "requests": 1,
+          "cap_usd": 0.5
+        }
+      }
+    },
+    {
+      "id": "L1",
+      "label": "nothing reached a non-loopback host (the only attempt, api.openai.com, failed to resolve)",
+      "status": "PASS",
+      "detail": [
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED",
+        "https://api.openai.com/v1/responses net::ERR_NAME_NOT_RESOLVED"
+      ]
+    }
+  ],
+  "console": [
+    {
+      "page": "proxysite@8082",
+      "level": "verbose",
+      "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "Failed to calculate number of tokens, falling back to approximate count Error: Tokenizer tables are not fetched from a third party.\n    at globalThis.fetch (https://actgrid.pages.dev/agents/runtime/ts-package/engine.js:775:29)\n    at https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40822:28\n    at S$.onFailedAttempt.a.error (https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40803:42)\n    at pRetry (https://actgrid.pages.dev"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "Failed to calculate number of tokens, falling back to approximate count Error: Tokenizer tables are not fetched from a third party.\n    at globalThis.fetch (https://actgrid.pages.dev/agents/runtime/ts-package/engine.js:775:29)\n    at https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40822:28\n    at S$.onFailedAttempt.a.error (https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40803:42)\n    at pRetry (https://actgrid.pages.dev"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "Failed to calculate number of tokens, falling back to approximate count Error: Tokenizer tables are not fetched from a third party.\n    at globalThis.fetch (https://actgrid.pages.dev/agents/runtime/ts-package/engine.js:775:29)\n    at https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40822:28\n    at S$.onFailedAttempt.a.error (https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40803:42)\n    at pRetry (https://actgrid.pages.dev"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "Failed to calculate number of tokens, falling back to approximate count Error: Tokenizer tables are not fetched from a third party.\n    at globalThis.fetch (https://actgrid.pages.dev/agents/runtime/ts-package/engine.js:775:29)\n    at https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40822:28\n    at S$.onFailedAttempt.a.error (https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40803:42)\n    at pRetry (https://actgrid.pages.dev"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "Failed to calculate number of tokens, falling back to approximate count Error: Tokenizer tables are not fetched from a third party.\n    at globalThis.fetch (https://actgrid.pages.dev/agents/runtime/ts-package/engine.js:775:29)\n    at https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40822:28\n    at S$.onFailedAttempt.a.error (https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs:40803:42)\n    at pRetry (https://actgrid.pages.dev"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "verbose",
+      "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq)"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "warning",
+      "text": "threading stub: Thread \"AsyncioExecutorPool-GC-NaN\".start() did not run _gc_loop: JavaScript has no threads to run it on. Port the body to a coroutine, or call run() to run it inline on the one thread there is."
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "proxysite@8082",
+      "level": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "page": "peer@8081",
+      "level": "verbose",
+      "text": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o"
+    }
+  ],
+  "requests": [
+    {
+      "n": 0,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 1,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/theme.css",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 2,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/index.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 3,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/index.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 4,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/engine.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 5,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/trace.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 6,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ui.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 7,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/agent-network.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 8,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/hocon.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 9,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/actions.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 10,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/byok.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 11,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated-bridge.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 12,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/model.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 13,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/kernel.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 14,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/cruse.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 15,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/cruse-render.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 16,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/turn-status.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 17,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/action-transport.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 18,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/remote.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 19,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/composition.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 20,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/model.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 21,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/provider-error.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 22,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/execution-stream.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 23,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/turn-control.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 24,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/web-crypto.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 25,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/generated/graph.gen.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 26,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/generated/validation.gen.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 27,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/form-actions.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 28,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/discovered-actions.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 29,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 30,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/favicon.ico",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 31,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 32,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 33,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 34,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 35,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/agent-manifest.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 36,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/actgrid.network.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 37,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/links.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 38,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/site.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 39,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/proxy/status",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 40,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/llm/v1/chat/completions",
+      "postData": "8580 bytes",
+      "status": 200
+    },
+    {
+      "n": 41,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/llm/v1/chat/completions",
+      "postData": "",
+      "status": 204
+    },
+    {
+      "n": 42,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/agent-manifest.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 43,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 44,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/links.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 45,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 46,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/theme.css",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 47,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/index.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 48,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/index.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 49,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/engine.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 50,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/trace.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 51,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ui.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 52,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/agent-network.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 53,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/hocon.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 54,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/actions.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 55,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/byok.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 56,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated-bridge.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 57,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/remote.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 58,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/composition.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 59,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/cruse.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 60,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/model.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 61,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/model.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 62,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/provider-error.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 63,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/execution-stream.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 64,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/turn-control.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 65,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/action-transport.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 66,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/web-crypto.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 67,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/kernel.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 68,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/cruse-render.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 69,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/turn-status.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 70,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/form-actions.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 71,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/discovered-actions.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 72,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/generated/graph.gen.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 73,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/generated/validation.gen.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 74,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 75,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 76,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 77,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 78,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 79,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/agent-manifest.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 80,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/actgrid.network.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 81,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/links.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 82,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/site.js",
+      "postData": "",
+      "status": 304
+    },
+    {
+      "n": 83,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/proxy/status",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 84,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 85,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 86,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 87,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 88,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 89,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 90,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 91,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 92,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 93,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 94,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 95,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 96,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 97,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 98,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 99,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 100,
+      "page": "proxysite@8082",
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "8535 bytes",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 101,
+      "page": "proxysite@8082",
+      "method": "OPTIONS",
+      "url": "https://api.openai.com/v1/responses",
+      "postData": "",
+      "failed": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "n": 102,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/agent-manifest.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 103,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 104,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/links.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 105,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 106,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/theme.css",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 107,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/index.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 108,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/index.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 109,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/engine.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 110,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/trace.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 111,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ui.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 112,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/agent-network.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 113,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/hocon.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 114,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/actions.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 115,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/byok.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 116,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/model.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 117,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated-bridge.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 118,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/remote.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 119,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/composition.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 120,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/cruse.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 121,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/model.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 122,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/provider-error.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 123,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/execution-stream.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 124,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/turn-control.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 125,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/action-transport.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 126,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/web-crypto.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 127,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/kernel.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 128,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/cruse-render.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 129,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/turn-status.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 130,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/form-actions.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 131,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/discovered-actions.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 132,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/generated/graph.gen.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 133,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/generated/validation.gen.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 134,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 135,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/favicon.ico",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 136,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 137,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 138,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 139,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 140,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/agent-manifest.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 141,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 142,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/links.json",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 143,
+      "page": "peer@8081",
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/site.js",
+      "postData": "",
+      "status": 200
+    },
+    {
+      "n": 144,
+      "page": "proxysite@8082",
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/proxy/status",
+      "postData": "",
+      "status": 200
+    }
+  ]
+}

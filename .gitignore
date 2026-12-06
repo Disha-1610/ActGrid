@@ -21,3 +21,6 @@ site/
 web/node_modules/
 web/dist/
 web/*.tsbuildinfo
+
+# Wrangler (Cloudflare Pages CLI) local state
+.wrangler/

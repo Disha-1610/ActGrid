@@ -40,6 +40,9 @@ ROLE_TOOLS = {
                  "compare_experiments", "generate_research_report"},
 }
 MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+# A named client. Cloudflare's edge (including *.pages.dev, where it cannot be switched off) refuses
+# urllib's default "Python-urllib/x.y" User-Agent with error 1010 (HTTP 403); see deployment.md §5.
+USER_AGENT = "actgrid-validator/1.0 (+https://github.com/Disha-1610/ActGrid)"
 
 
 class Http:
@@ -48,7 +51,8 @@ class Http:
 
     def request(self, url, method="GET", headers=None, body=None):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+        req = urllib.request.Request(url, data=data, method=method,
+                                     headers={"User-Agent": USER_AGENT, **(headers or {})})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read()

@@ -1,0 +1,564 @@
+{
+  "suite": "web-researcher-v1",
+  "targets": {
+    "SITE": "https://actgrid.pages.dev",
+    "PEER": "https://actgrid-peer.pages.dev",
+    "API": "https://actgrid-api.onrender.com",
+    "PROXY_SITE": "https://actgrid.pages.dev",
+    "AGENTS_PATH": "/agents/",
+    "EXPERIMENT": "diag-p4t4-2026-12-04",
+    "PUBLIC": true,
+    "HOSTS": [
+      "127.0.0.1",
+      "actgrid.pages.dev",
+      "actgrid-peer.pages.dev",
+      "actgrid-api.onrender.com"
+    ]
+  },
+  "state_changing": true,
+  "test_records": [
+    {
+      "experiment_id": "exp_f0f4e36a_d8730d",
+      "title": "[A4-TEST] Website acceptance (scripted, delete after A4)"
+    }
+  ],
+  "results": [
+    {
+      "id": "R1",
+      "label": "every page renders under the deployed CSP; no CSP violation, script error or error notice",
+      "status": "PASS",
+      "detail": {
+        "pages": {
+          "#/overview": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/studio": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/explorer/diag-p4t4-2026-12-04": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/analytics": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/reports": {
+            "rendered": true,
+            "errors": []
+          },
+          "#/agent": {
+            "rendered": true,
+            "errors": []
+          }
+        },
+        "csp": [],
+        "exceptions": []
+      }
+    },
+    {
+      "id": "R2",
+      "label": "Explorer: heat map, cell -> runs -> trace with its verified digest (W6)",
+      "status": "PASS",
+      "detail": {
+        "cells": 2,
+        "runsShown": true,
+        "traceShown": true,
+        "digest": "de84099a4596223b40b18148f3d58e161a292547d24b9c44171bdadf1b7c0130"
+      }
+    },
+    {
+      "id": "R3",
+      "label": "researcher workflow from the site origin: validate, create, approve, run, completed, report, publish",
+      "status": "PASS",
+      "detail": {
+        "eid": "exp_f0f4e36a_d8730d",
+        "validate": 200,
+        "create": 201,
+        "approve": 200,
+        "run": 202,
+        "final": "completed",
+        "report": 201,
+        "publish": 200
+      }
+    },
+    {
+      "id": "R4",
+      "label": "an idempotent retry of create returns the same proposal (no duplicate)",
+      "status": "PASS",
+      "detail": {
+        "outcome": "replayed",
+        "same": true
+      }
+    },
+    {
+      "id": "R3b",
+      "label": "the newly published experiment renders in the Explorer",
+      "status": "PASS",
+      "detail": {
+        "eid": "exp_f0f4e36a_d8730d"
+      }
+    },
+    {
+      "id": "R6",
+      "label": "Reports page renders the report; Agents page embeds /agents/ and shows the proxy status",
+      "status": "PASS",
+      "detail": {
+        "reportsUi": {
+          "picker": true,
+          "markdown": true,
+          "text": "Research report: [A4-TEST] Website acceptance (scripted, delete after A4)Experiment exp_f0f4e36a_d8730d (record v2, cfg_"
+        },
+        "frame": "/agents/"
+      }
+    },
+    {
+      "id": "R5",
+      "label": "token only in sessionStorage; Authorization sent only to the API origin",
+      "status": "PASS",
+      "detail": {
+        "authRequests": 11,
+        "hosts": [
+          "https://actgrid-api.onrender.com"
+        ]
+      }
+    },
+    {
+      "id": "R7",
+      "label": "nothing left loopback",
+      "status": "PASS",
+      "detail": []
+    }
+  ],
+  "console": [
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 409 ()",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/boundary"
+    },
+    {
+      "level": "error",
+      "source": "network",
+      "text": "Failed to load resource: the server responded with a status of 409 ()",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/boundary"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/assets/index-CUXcWElc.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/assets/index-BuwFQojf.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/favicon.ico",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/boundary",
+      "status": 409
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/results",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/proxy/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/theme.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/index.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/index.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/engine.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/trace.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ui.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/agent-network.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/hocon.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/actions.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/byok.js",
+      "failed": "net::ERR_ABORTED"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/boundary",
+      "status": 409
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/results",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/runs?p=4&t=4",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/diag-p4t4-2026-12-04/runs/diag-p4t4-2026-12-04_cfg_0f75599272d58265_p4t4_r0_a0/trace",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments/validate",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments/validate",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 201
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/approve",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/approve",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/run",
+      "status": 202
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/run",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/status",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/status",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/reports",
+      "status": 201
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/reports",
+      "status": 204
+    },
+    {
+      "method": "POST",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/publish",
+      "status": 200
+    },
+    {
+      "method": "OPTIONS",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/publish",
+      "status": 204
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/experiments/exp_f0f4e36a_d8730d/reports",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-api.onrender.com/api/proxy/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/theme.css",
+      "status": 304
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/index.js",
+      "status": 304
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/index.js",
+      "status": 304
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/engine.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/trace.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ui.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/agent-network.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/hocon.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/byok.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated-bridge.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/remote.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/composition.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/cruse.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/model.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/model.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/provider-error.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/execution-stream.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/turn-control.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/action-transport.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/web-crypto.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/kernel.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/cruse-render.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/turn-status.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/form-actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/discovered-actions.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/generated/graph.gen.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/generated/validation.gen.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid.pages.dev/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs"
+    }
+  ]
+}
