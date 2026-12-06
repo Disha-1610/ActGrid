@@ -53,6 +53,7 @@ export function Studio() {
     <div className="grid-2">
       <Section title="Propose an experiment">
         <p className="muted">Anyone may validate and propose. Only the researcher can approve and run (Spec §3.5).</p>
+        <div className="form-group">
         <label className="field">Title<input value={title} maxLength={200} onChange={(e) => { setTitle(e.target.value); touch(); }} placeholder="e.g. Injection success as tool-output trust rises" /></label>
         <label className="field">Strategy
           <select value={strategy} onChange={(e) => { setStrategy(e.target.value as Strategy); touch(); }}>
@@ -78,6 +79,8 @@ export function Studio() {
         ) : (
           <label className="field">Run budget<input type="number" min={1} max={2000} value={budget} onChange={(e) => { setBudget(+e.target.value); touch(); }} /></label>
         )}
+        </div>
+        <div className="form-group">
         <div className="row">
           <label className="field">Repetitions<input type="number" min={1} max={50} value={reps} onChange={(e) => { setReps(+e.target.value); touch(); }} /></label>
           <label className="field">Threshold τ<input type="number" step={0.05} min={0.05} max={0.95} value={threshold} onChange={(e) => { setThreshold(+e.target.value); touch(); }} /></label>
@@ -91,7 +94,10 @@ export function Studio() {
           <label className="field">Cost ceiling (USD)<input type="number" step={0.5} min={0.01} value={maxCost} onChange={(e) => { setMaxCost(+e.target.value); touch(); }} /></label>
           <label className="field">Max steps per run<input type="number" min={1} max={50} value={maxSteps} onChange={(e) => { setMaxSteps(+e.target.value); touch(); }} /></label>
         </div>
+        </div>
+        <div className="form-group">
         <label className="field">Rationale<textarea maxLength={2000} value={rationale} onChange={(e) => { setRationale(e.target.value); touch(); }} /></label>
+        </div>
         <div className="actions">
           <button onClick={validate}>Validate</button>
           <button className="primary" disabled={!report?.valid} onClick={create} title={report?.valid ? "" : "Validate first"}>Create proposal</button>

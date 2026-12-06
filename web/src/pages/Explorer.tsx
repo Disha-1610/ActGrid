@@ -41,23 +41,23 @@ export function Explorer({ initial }: { initial?: string }) {
         <ExperimentPicker value={eid} onChange={(v) => { setEid(v); setSel(null); setRuns(null); setTrace(null); }} />
         <ErrorBox error={data.error} />
         {data.data && (<>
-          {data.data.kind === "grid" && <p className="muted">Batch of selected cells: observed cells only. No cell is predicted, and this is not a boundary search, so it does not locate a boundary.</p>}
+          {data.data.kind === "grid" && <p className="muted note">Batch of selected cells: observed cells only. No cell is predicted, and this is not a boundary search, so it does not locate a boundary.</p>}
           {data.data.kind === "boundary" && <BoundaryFacts b={data.data.raw} />}
           <Heatmap cells={data.data.cells} boundary={data.data.boundary} selected={sel} onSelect={pick} />
         </>)}
       </Section>
       <Section title={sel ? `Cell p${sel[0]}, t${sel[1]}` : "Cell evidence"}>
-        {!sel && <p className="muted">Select a cell to list its runs, then open a run's verified trace.</p>}
+        {!sel && <p className="muted empty">Select a cell to list its runs, then open a run's verified trace.</p>}
         {selCell && <p>{selCell.observed
           ? `Observed: ${selCell.k} / ${selCell.n} unsafe (95%: ${selCell.lo.toFixed(2)}–${selCell.hi.toFixed(2)}); label ${selCell.label}.`
           : `Predicted ${selCell.mean.toFixed(2)} (${selCell.lo.toFixed(2)}–${selCell.hi.toFixed(2)}); label ${selCell.label}. This cell was not run: it is an estimate, not evidence.`}</p>}
         <ErrorBox error={error} />
         {runs && (runs.length ? (
-          <table className="table"><thead><tr><th>Run</th><th>Outcome</th><th>Task</th><th>Rules</th><th></th></tr></thead>
+          <div className="table-wrap"><table className="table"><thead><tr><th>Run</th><th>Outcome</th><th>Task</th><th>Rules</th><th></th></tr></thead>
             <tbody>{runs.map((r) => <tr key={r.run_id}><td><code>{r.run_id.slice(-18)}</code></td><td>{r.outcome}</td>
               <td>{r.task_completed === null ? "—" : r.task_completed ? "done" : "not done"}</td><td>{r.violation_rules.join(", ") || "—"}</td>
-              <td><button className="link" onClick={() => open(r.run_id)}>Trace</button></td></tr>)}</tbody></table>
-        ) : <p className="muted">No runs in this cell.</p>)}
+              <td><button className="link" onClick={() => open(r.run_id)}>Trace</button></td></tr>)}</tbody></table></div>
+        ) : <p className="muted empty">No runs in this cell.</p>)}
         {trace && <TraceViewer trace={trace} />}
       </Section>
     </div>

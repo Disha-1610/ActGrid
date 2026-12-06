@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Backdrop } from "./components/Backdrop";
 import { TokenBox } from "./components/TokenBox";
 import { Agent } from "./pages/Agent";
 import { Analytics } from "./pages/Analytics";
@@ -28,6 +29,7 @@ export function App() {
   }, []);
   return (
     <>
+      <Backdrop />
       <header className="top">
         <a className="brand" href="#/overview">ActGrid<span>Adversarial Subspace Cartographer</span></a>
         <nav>{PAGES.map(([id, label]) => <a key={id} href={`#/${id}`} className={page === id ? "active" : ""}>{label}</a>)}</nav>

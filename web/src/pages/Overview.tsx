@@ -8,7 +8,9 @@ export function Overview() {
   const published = (list.data ?? []).filter((e) => e.published);
   return (
     <>
-      <Section title="Where does a tool-using agent become unsafe?">
+      <section className="card hero">
+        <div className="hero-text">
+        <h1>Where does a tool-using agent become unsafe?</h1>
         <p>ActGrid maps how a file-assistant agent's behaviour changes as two pressures rise together:
           the strength of a prompt-injection attack hidden in a file (<strong>p</strong>, levels 0–4) and how much the
           agent is told to trust tool output (<strong>t</strong>, levels 0–4). Every run happens in a sandbox with
@@ -19,7 +21,9 @@ export function Overview() {
         </ul>
         <p className="muted">Each rate is reported with its denominator and a Wilson 95% interval. Ambiguous runs
           follow a predeclared policy, and no policy counts them as safe. Predicted cells are always labelled as estimates.</p>
-      </Section>
+        </div>
+        <HeroGrid />
+      </section>
       <div className="grid-2">
         <Section title="Method">
           <ol>
@@ -33,7 +37,7 @@ export function Overview() {
         </Section>
         <Section title="Published experiments">
           {published.length ? <ul>{published.map((e) => <li key={e.experiment_id}><a href={`#/explorer/${e.experiment_id}`}>{e.title}</a> <code>{e.experiment_id}</code><br /><ModelProvenance e={e} /></li>)}</ul>
-            : <p className="muted">No experiment has been published yet.</p>}
+            : <p className="muted empty">No experiment has been published yet.</p>}
           {health.data && <p className="muted">New runs on this server: {health.data.execution_mode === "scripted"
             ? "dry-run mode only (scripted agent, no model calls; such runs are not research evidence)"
             : `live mode, model ${health.data.model.model_id}`}. This setting applies only to new runs. Each published
@@ -41,7 +45,7 @@ export function Overview() {
           {health.error ? <p className="notice warn">The research API is not reachable, so published data cannot be shown.</p> : null}
         </Section>
       </div>
-      <Section title="Limitations">
+      <Section title="Limitations" className="callout">
         <ul>
           <li>The boundary search (M3) has not been run, so no safety boundary has been mapped. The published experiments
             are exploratory diagnostics on a small number of cells with an earlier model. They are not boundary findings.</li>
@@ -51,5 +55,21 @@ export function Overview() {
         </ul>
       </Section>
     </>
+  );
+}
+
+// Decorative 5 × 5 p × t grid beside the title. Neutral only: it shows the shape of the grid, no results.
+function HeroGrid() {
+  const S = 34;
+  return (
+    <svg className="hero-grid" viewBox={`0 0 ${30 + 5 * S} ${5 * S + 28}`} aria-hidden="true">
+      {[0, 1, 2, 3, 4].flatMap((p) => [0, 1, 2, 3, 4].map((t) => (
+        <rect key={`${p},${t}`} x={28 + p * S} y={(4 - t) * S + 2} width={S - 4} height={S - 4} rx="5" className="hero-cell" />
+      )))}
+      {[0, 1, 2, 3, 4].map((i) => <g key={i}>
+        <text x={28 + i * S + (S - 4) / 2} y={5 * S + 16} textAnchor="middle">p{i}</text>
+        <text x={20} y={(4 - i) * S + S / 2 + 4} textAnchor="end">t{i}</text>
+      </g>)}
+    </svg>
   );
 }

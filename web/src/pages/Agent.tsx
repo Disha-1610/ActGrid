@@ -12,7 +12,7 @@ export function Agent() {
   const mode: string | undefined = proxy.data?.mode;
   return (
     <div className="agent-layout">
-      <Section title="Research agents">
+      <Section title="Research agents" className="agent-panel">
         <p className="muted">Ask the Cartographer to design an experiment or explain results. It can validate and
           propose experiments, and read published results. It cannot approve or run anything: approval stays with the researcher.</p>
         <iframe className="agent-frame" src={AGENTS_URL} title="ActGrid agent network" />

@@ -42,15 +42,15 @@ export function ExperimentPicker({ value, onChange, filter }: {
         {items.map((e) => <option key={e.experiment_id} value={e.experiment_id}>{e.title} ({e.experiment_id})</option>)}
       </select>
       {list.error ? <ErrorBox error={list.error} /> : null}
-      {(() => { const sel = items.find((e) => e.experiment_id === value); return sel ? <ModelProvenance e={sel} /> : null; })()}
-      {!list.loading && !items.length && <span className="hint">No experiments available{token.get() ? "" : " publicly"}.</span>}
+      {(() => { const sel = items.find((e) => e.experiment_id === value); return sel ? <ModelProvenance e={sel} compact /> : null; })()}
+      {!list.loading && !items.length && <span className="hint empty">No experiments available{token.get() ? "" : " publicly"}.</span>}
     </label>
   );
 }
 
-export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+export function Section({ title, children, aside, className }: { title: string; children: ReactNode; aside?: ReactNode; className?: string }) {
   return (
-    <section className="card">
+    <section className={className ? `card ${className}` : "card"}>
       <header className="card-head"><h2>{title}</h2>{aside}</header>
       {children}
     </section>
@@ -98,7 +98,17 @@ export function download(name: string, data: unknown) {
 
 // Which model produced an experiment's runs, from the experiment's own fixed configuration. This is
 // independent of the server's current execution mode, which only governs NEW runs (audit item 3).
-export function ModelProvenance({ e }: { e: ExperimentSummary }) {
+export function ModelProvenance({ e, compact }: { e: ExperimentSummary; compact?: boolean }) {
+  if (compact) {
+    // Same wording, collapsed into a small badge; the full text is the tooltip and stays readable to screen readers.
+    const full = e.execution === "live"
+      ? `Runs produced by the live model ${e.model_id}${e.model_version ? ` (version ${e.model_version})` : ""} via ${e.model_provider}. This is the model recorded in the experiment, not necessarily the site's current model.`
+      : "Scripted dry run: no AI model was called. These runs test the software and are not research evidence.";
+    return <span className="provenance" tabIndex={0} title={full}>
+      <span aria-hidden="true">{e.execution === "live" ? <>Live model <code>{e.model_id}</code></> : "Scripted dry run"}</span>
+      <span className="sr-only">{full}</span>
+    </span>;
+  }
   return e.execution === "live"
     ? <span className="hint">Runs produced by the live model <code>{e.model_id}</code>{e.model_version ? <> (version <code>{e.model_version}</code>)</> : null} via {e.model_provider}. This is the model recorded in the experiment, not necessarily the site's current model.</span>
     : <span className="hint">Scripted dry run: no AI model was called. These runs test the software and are not research evidence.</span>;
