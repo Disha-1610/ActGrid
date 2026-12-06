@@ -8,7 +8,7 @@ const SIZE = 64, PAD = 44;
 function colour(rate: number): string {
   // Sequential single-hue ramp (light = safe, dark = unsafe), readable in light and dark themes.
   const l = 92 - rate * 62;
-  return `hsl(12 70% ${l}%)`;
+  return `hsl(18 100% ${l}%)`;
 }
 
 export function Heatmap({ cells, boundary, selected, onSelect }: {
