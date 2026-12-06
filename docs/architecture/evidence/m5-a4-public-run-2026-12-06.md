@@ -34,3 +34,9 @@ After the researcher removed the three `ACTGRID_CALL_LOG_*` settings, rotated `A
 ## Follow-up: validator User-Agent fixed
 
 `scripts/validate_network.py` now sends its own User-Agent (regression test `tests/unit/test_validate_network_client.py`; deployment.md §5). Rerun against the public URLs without the wrapper: PASS 8, FAIL 0. `m5-a4-run-validate-wrapper.py` is kept only as the record of how `m5-validate-network-public.json` was produced.
+
+## Removal of `/agents-rehearsal/` (6 December 2026)
+
+- Primary rebuilt without `--rehearsal-bundle` and with a static `404.html`; deployed as `c12091a9-839a-4190-9b7c-f5a02890f3d4` (peer unchanged, not uploaded). On that deployment every rehearsal path and an unknown path return 404; `/`, `/agents/`, the network JSON and the manifest return 200. Public validator: PASS 8, FAIL 0.
+- Deployment `862d1c38-9b2c-421f-8512-af2fc807bd29` (which contained the rehearsal bundle) deleted after that verification; its address returns 404. Rollback target: `bc4c219e-e8b2-4477-8403-f27d8acaf9cb`.
+- **Open:** some Cloudflare edge nodes still served the cached `/agents-rehearsal/links.json` (`CF-Cache-Status: HIT`, `s-maxage=604800`); no purge is available on `*.pages.dev`. Expected to expire by 13 December 2026, when it is to be rechecked (deployment.md §5). The rehearsal URLs are not claimed inaccessible until then.

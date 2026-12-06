@@ -196,12 +196,14 @@ def assemble_primary(out: Path, api_origin: str, extra_connect: list[str],
     bundle_headers = copy_bundle(bundle, root / "agents", "agents")
     if not (root / "favicon.ico").exists():
         shutil.copy2(WEB / "public" / "favicon.ico", root / "favicon.ico")
+    (root / "404.html").write_text(NOT_FOUND, encoding="utf-8", newline="\n")
     connect = [api_origin, *extra_connect]
     agents_html = [root / "agents" / "index.html"]
     site_csp = "Content-Security-Policy: " + csp(inline_hashes([root / "index.html"]), connect, "'none'", frame_src="'self'")
     agents_csp = "Content-Security-Policy: " + csp(inline_hashes(agents_html), connect, "'self'", byok=True)
     rules = {"/*": SECURITY, "/": [site_csp], "/index.html": [site_csp],
-             "/agents/": [agents_csp], "/agents/index.html": [agents_csp]}
+             "/agents/": [agents_csp], "/agents/index.html": [agents_csp],
+             "/404.html": [f"Content-Security-Policy: {NOT_FOUND_CSP}"]}
     errors = []
     if public and production is None:
         errors.append("--public requires an explicit --production-bundle (the default network/dist/actgrid is the local mock build)")
@@ -216,6 +218,23 @@ def assemble_primary(out: Path, api_origin: str, extra_connect: list[str],
         prefixes = ("agents", "agents-rehearsal")
     (root / "_headers").write_text(headers_file(bundle_headers, rules), encoding="utf-8", newline="\n")
     return errors + check(root, "actgrid", prefixes)
+
+
+# Primary 404 page. With a top-level 404.html, Cloudflare Pages answers unknown paths with HTTP 404 instead of
+# its single-page fallback (index.html with 200), so removed paths such as /agents-rehearsal/ do not appear to
+# exist. Pages applies _headers by the requested path, not by the file served, so an arbitrary missing path
+# gets only the /* rules: the page therefore carries its own CSP in a <meta> element. No script, no external
+# resource. The site's own routes use the #/ fragment, which never reaches the server.
+NOT_FOUND_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'"
+NOT_FOUND = f"""<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{NOT_FOUND_CSP}">
+<meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico"><title>Not found - ActGrid</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5">
+<h1>Not found</h1>
+<p>There is nothing at this address. <a href="/">ActGrid home</a> &middot; <a href="/agents/">agents</a></p>
+</body></html>
+"""
 
 
 PEER_LANDING = """<!doctype html>

@@ -148,3 +148,27 @@ def test_cleanup_documentation_matches_implementation():
     assert "**always** part of the peer site" in cleanup          # /bad/ is not removed by dropping --rehearsal-bundle
     assert "still starts" in cleanup                               # forgotten cleanup does not stop the API
     assert "--public" in doc and "ACTGRID_TEST_LOG_TOKEN" in doc
+
+
+def test_primary_has_static_404_page(env):
+    """Unknown paths (e.g. a removed /agents-rehearsal/) must get Pages' HTTP 404, not the index.html fallback."""
+    prod = bundle(env / "prod", "https://api.example/llm/v1")
+    assert a.assemble_primary(env / "site", "https://api.example", [], prod, None, public=True) == []
+    root = env / "site" / "primary"
+    page = (root / "404.html").read_text(encoding="utf-8")
+    assert f'http-equiv="Content-Security-Policy" content="{a.NOT_FOUND_CSP}"' in page
+    assert "<script" not in page.lower() and "noindex" in page
+    assert "default-src 'none'" in a.NOT_FOUND_CSP
+    rules = a.parse_headers((root / "_headers").read_text(encoding="utf-8"))
+    assert f"Content-Security-Policy: {a.NOT_FOUND_CSP}" in a.headers_for(rules, "/404.html")
+    # the site itself and the network files are unchanged
+    assert (root / "index.html").is_file() and (root / "agents" / "actgrid.network.json").is_file()
+    assert "Access-Control-Allow-Origin: *" in a.headers_for(rules, "/agents/actgrid.network.json")
+    assert not any(h.startswith("Content-Security-Policy") and "'none'; style-src" in h
+                   for h in a.headers_for(rules, "/agents/index.html"))
+
+
+def test_peer_site_has_no_404_page(env):
+    """The peer site is unchanged by the primary 404 page."""
+    a.assemble_peer(env / "site", [])
+    assert not (env / "site" / "peer" / "404.html").exists()
