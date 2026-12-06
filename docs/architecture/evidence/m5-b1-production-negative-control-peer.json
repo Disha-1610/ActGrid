@@ -1,0 +1,234 @@
+{
+  "suite": "b1-production-v1",
+  "browser": "Chrome/158.0.8127.108",
+  "targets": {
+    "SITE": "https://actgrid-peer.pages.dev",
+    "PEER": "https://actgrid.pages.dev",
+    "API": "https://actgrid-api.onrender.com",
+    "PROXY_SITE": "https://actgrid-peer.pages.dev",
+    "AGENTS_PATH": "/agents/",
+    "EXPERIMENT": "ref-grid-1",
+    "PUBLIC": true,
+    "HOSTS": [
+      "127.0.0.1",
+      "actgrid-peer.pages.dev",
+      "actgrid.pages.dev",
+      "actgrid-api.onrender.com"
+    ]
+  },
+  "base": "https://actgrid-peer.pages.dev/agents/",
+  "ran_at": "2026-12-06T10:28:22.173Z",
+  "artefacts": {
+    "agent-manifest.json": {
+      "status": 200,
+      "sha256": "3ce469a3bca75f5a9150dd6d7501f7c3820b61ebde2b2419d132dceaab420c70"
+    },
+    "actgrid.network.json": {
+      "status": 200,
+      "sha256": "c7876f84265673599330a4c4e4e176d44ee2bd595f38dc3f8ad65079c81bac64"
+    }
+  },
+  "declared_router": "browser://mock",
+  "results": [
+    {
+      "id": "B1p",
+      "label": "production ActGrid bundle loads and validates in the browser; router matches the public manifest (W1)",
+      "status": "FAIL",
+      "detail": {
+        "conds": {
+          "manifest_served": true,
+          "network_served": true,
+          "network_json_lists_loaded_agents": false,
+          "runtime_loaded": true,
+          "name": false,
+          "front_man": false,
+          "three_agents": false,
+          "ui_present": true,
+          "router_declared_by_public_manifest": true,
+          "active_router_is_declared_router": true,
+          "not_mock": false,
+          "page_is_production_path": true
+        },
+        "load": {
+          "name": "actgrid_peer_probe",
+          "frontMan": "probe_front",
+          "agents": [
+            "probe_front",
+            "probe_echo"
+          ],
+          "router": "browser://mock",
+          "activeRouter": "browser://mock",
+          "mock": true,
+          "ui": true,
+          "href": "https://actgrid-peer.pages.dev/agents/"
+        },
+        "declaredRouter": "browser://mock"
+      }
+    },
+    {
+      "id": "B1r",
+      "label": "read-only: no POST request (no model, proxy or MCP call) during the check",
+      "status": "PASS",
+      "detail": []
+    }
+  ],
+  "console": [],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/theme.css"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/index.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/index.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/engine.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/trace.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ui.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/agent-network.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/hocon.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/actions.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/byok.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/model.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated-bridge.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/remote.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/composition.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/cruse.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/model.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/provider-error.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/execution-stream.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/turn-control.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/action-transport.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/web-crypto.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/kernel.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/cruse-render.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/turn-status.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/generated/graph.gen.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/generated/validation.gen.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/form-actions.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/discovered-actions.js"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/favicon.ico"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-network.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/neuro-san-session.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/neuro-san/neuro-san.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/runtime/ts-package/generated/browser/external-agent-parsing.mjs"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/agent-manifest.json"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/links.json"
+    },
+    {
+      "method": "GET",
+      "url": "https://actgrid-peer.pages.dev/agents/site.js"
+    }
+  ]
+}

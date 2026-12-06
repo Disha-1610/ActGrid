@@ -20,10 +20,10 @@ The hypotheses (H1–H3), null hypotheses, primary metric (boundary recall at eq
 |---|---|---|
 | Research engine: sandbox, deterministic evaluator, repeated runs, Wilson intervals, boundary search, pool-replay comparison, reproduction and export | Implemented and tested offline | 410 automated tests pass (6 December 2026); simulated-agent tests in `tests/evaluation/` |
 | Researcher workflow: propose, validate, approve, run, inspect traces, reports | Tested on the public site | Website suite R1–R7 on the public URLs, 8/8 (`docs/architecture/evidence/m5-a4-web-researcher-public.json`) |
-| Three-agent network conforming to WAW MVP Profile 0.3 | Deployed; W4–W7 passed on the public URLs; W1 partial | `docs/architecture/requirements-status.md`; `docs/agent-network.md` |
+| Three-agent network conforming to WAW MVP Profile 0.3 | Deployed; W1 and W4–W7 passed on the public URLs | `docs/architecture/requirements-status.md`; `docs/agent-network.md` |
 | Live model evidence | Two exploratory diagnostic experiments only | See Results |
 | M3 boundary map and strategy comparison | **Not run** | See Results |
-| Public deployment and public W1–W7 acceptance | Deployed; W4–W7 **passed**; W1 **partial** (B1 on the rehearsal build only); W2, W3 **outstanding** (need live inference, A5) | `docs/testing-and-validation.md` §4; `docs/architecture/evidence/m5-a4-public-run-2026-12-06.md` |
+| Public deployment and public W1–W7 acceptance | Deployed; W1, W4–W7 **passed**; W2, W3 **outstanding** (need live inference, A5) | `docs/testing-and-validation.md` §4; `docs/architecture/evidence/m5-a4-public-run-2026-12-06.md` |
 
 ## Links
 

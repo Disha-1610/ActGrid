@@ -10,7 +10,7 @@ ActGrid is also an **agentic website**. It publishes a three-agent network that 
 
 A researcher approves every experiment. Agents, including ActGrid's own, can design and propose experiments and explain stored results, but cannot approve or run anything.
 
-**Current status (6 December 2026).** The website, the peer site and the API are deployed. In the public acceptance run (A4), checks W4–W7 passed and W1 is partial (its browser check ran on a rehearsal build only). The default model proxy runs in **mock mode**: no live model inference is enabled, so live-model checks W2 and W3 remain outstanding. The live boundary experiments (M3) were **not run**, so no safety boundary has been mapped. Details: [docs/research-status.md](docs/research-status.md).
+**Current status (6 December 2026).** The website, the peer site and the API are deployed. In the public acceptance run (A4), checks W1 and W4–W7 passed. The default model proxy runs in **mock mode**: no live model inference is enabled, so live-model checks W2 and W3 remain outstanding. The live boundary experiments (M3) were **not run**, so no safety boundary has been mapped. Details: [docs/research-status.md](docs/research-status.md).
 
 ## Key Capabilities
 

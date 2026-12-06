@@ -40,3 +40,14 @@ After the researcher removed the three `ACTGRID_CALL_LOG_*` settings, rotated `A
 - Primary rebuilt without `--rehearsal-bundle` and with a static `404.html`; deployed as `c12091a9-839a-4190-9b7c-f5a02890f3d4` (peer unchanged, not uploaded). On that deployment every rehearsal path and an unknown path return 404; `/`, `/agents/`, the network JSON and the manifest return 200. Public validator: PASS 8, FAIL 0.
 - Deployment `862d1c38-9b2c-421f-8512-af2fc807bd29` (which contained the rehearsal bundle) deleted after that verification; its address returns 404. Rollback target: `bc4c219e-e8b2-4477-8403-f27d8acaf9cb`.
 - **Open:** some Cloudflare edge nodes still served the cached `/agents-rehearsal/links.json` (`CF-Cache-Status: HIT`, `s-maxage=604800`); no purge is available on `*.pages.dev`. Expected to expire by 13 December 2026, when it is to be rechecked (deployment.md §5). The rehearsal URLs are not claimed inaccessible until then.
+
+## W1 completion: production B1 on `/agents/` (6 December 2026)
+
+`drive.mjs` B1 requires the mock router (`browser://mock`), so it cannot pass on the production bundle; a run of the unchanged `drive.mjs` on `/agents/` failed B1 for that reason alone (and its mock-router assumptions made the other checks inapplicable). A separate read-only check, `tests/browser/drive_b1_prod.mjs` (B1p), applies the same conditions to `/agents/`, except that the router must equal the router declared by the public manifest, fetched outside the browser. B1 in `drive.mjs` is unchanged.
+
+| File | Target | Result |
+|---|---|---|
+| `m5-b1-production-public.json` | `https://actgrid.pages.dev/agents/` | **B1p PASS** (12 of 12 conditions), B1r PASS (no POST request: no model, proxy or MCP call) |
+| `m5-b1-production-negative-control-peer.json` | `https://actgrid-peer.pages.dev/agents/` (wrong network) | B1p **FAIL** as required: name, front man, agent count, network JSON and router-mode conditions failed |
+
+Observed on `/agents/`: network `actgrid`, front man `cartographer_orchestrator`, agents `cartographer_orchestrator`, `experiment_designer`, `research_analyst`; manifest router and active router both `https://actgrid-api.onrender.com/llm/v1`, equal to the public manifest; not mock; chat interface present; no console errors. SHA-256 of the served manifest and network JSON are recorded in the evidence file. W1 and D1.1 upgraded to ACCEPTED on this evidence.

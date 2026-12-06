@@ -37,6 +37,7 @@ Result on 6 December 2026: **410 passed**. The network-build tests need the pinn
 |---|---|---|
 | `drive.mjs` | B1–B28: loading, delegation, MCP calls, consent, peer calls, cycles, fail-closed cases, private context, UI path, console and stream hygiene | Public run used `/agents-rehearsal/`, the same agent graph with the mock router |
 | `drive_w2.mjs` | P1–P4 (default proxy), K1–K6 (BYOK key isolation), L1 | Runs on `/agents/` |
+| `drive_b1_prod.mjs` | B1p: the production bundle at `/agents/` loads in a fresh browser; name, front man, three agents, interface, and router equal to the public manifest's. B1r: no POST request | Read-only; B1 in `drive.mjs` needs the mock router and cannot judge `/agents/` |
 | `drive_web.mjs` | R1–R7: every page under the CSP, Explorer traces, researcher workflow, idempotent retry, token handling | R3 is **state-changing** and needs approval |
 
 `tests/browser/run_suite.py` runs a full local rehearsal on loopback addresses. Public targets are set with `ACTGRID_TEST_SITE`, `ACTGRID_TEST_PEER` and `ACTGRID_TEST_API` ([deployment.md §4](deployment.md)).
@@ -49,13 +50,14 @@ Result on 6 December 2026: **410 passed**. The network-build tests need the pinn
 | `drive.mjs` with the temporary server call log | 33 passed, **1 failed (B3)** |
 | `drive_w2.mjs` | 11 passed, 0 failed |
 | `drive_web.mjs` including R3 (approved) | 8 passed, 0 failed |
+| `drive_b1_prod.mjs` on `/agents/` (and on the peer as a negative control) | 2 passed, 0 failed (negative control failed as required) |
 | Cleanup (call log removed, token rotated, test record cleared) | Verified |
 
 **B3 failed as the runbook predicts:** the mock model cannot build a valid proposal, so the agents never call the `propose` endpoint. W3 therefore needs a live model.
 
 | WAW check | Public result | Kind |
 |---|---|---|
-| W1 Manifest and network load and validate | **PARTIAL**: S1–S3 PASS on `/agents/`; B1 ran only on the rehearsal build | Structural |
+| W1 Manifest and network load and validate | PASS (S1–S3 and B1p on `/agents/`) | Structural |
 | W2 Keyless visitor gets a model answer | **Outstanding**: answered by the mock proxy only (P2) | Live-model |
 | W3 Agents call all three role endpoints | **Outstanding**: B3 failed in mock mode | Live-model |
 | W4 Cross-site loading and calling | PASS (B5, B6, B14–B16, S4) | Structural |

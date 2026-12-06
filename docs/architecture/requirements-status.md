@@ -18,7 +18,7 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 
 | Req | Requirement | State | Evidence and next step |
 |---|---|---|---|
-| D1.1 | Public manifest | PARTIAL (W1) | Public S2 on `/agents/` (JSON, CORS `*`). The browser load-and-validate check B1 ran on `/agents-rehearsal/`, not `/agents/`, so W1 is not complete. Next: B1 on `/agents/`. |
+| D1.1 | Public manifest | ACCEPTED | Public S2 on `/agents/` (JSON, CORS `*`); B1p on `/agents/` (fresh browser; router equals the public manifest's), with a failing negative control |
 | D1.2 | Working `llm_router` metadata | TESTED (mock proxy) | Deployment build declares the proxy (`proxy: true`) and `byok_router`; P1, P2 with the proxy in mock mode. Live answer needs paid inference. |
 | D1.3 | Peer policy declared | ACCEPTED | Public B12 (denied origin) |
 | D1.4 | Resolved, data-only network JSON | ACCEPTED | `validate_network.mjs` (N15) on the deployed build; public S2, S3 |
@@ -51,13 +51,13 @@ Completion is counted from ACCEPTED rows only. Simulated and mock-mode results a
 | R-Eng | Research engine | TESTED | `pytest` 341 passed (5 December 2026, after the audit corrections). M3 NOT RUN for this submission (researcher's decision, 5 December 2026). |
 | R-Pub | Published, verifiable records | TESTED | `reproduce.py`, `export_published.py`, read-only API: 10 tests. Two live **exploratory diagnostic** experiments (Nemotron, 17 runs) exported to `published/` after verification. No M3 results exist. |
 
-**Accepted: 22 of 32** (6 December 2026). Not accepted: D1.1 is partial (W1: B1 ran on the rehearsal build only); D1.2, D4.1 and D3.4 need a live model (A5); D5.1 is partial (B3); D1.6, D1.8, D2.2, R-Eng and R-Pub are tested by build and offline checks that have no public acceptance step.
+**Accepted: 23 of 32** (6 December 2026). Not accepted: D1.2, D4.1 and D3.4 need a live model (A5); D5.1 is partial (B3); D1.6, D1.8, D2.2, R-Eng and R-Pub are tested by build and offline checks that have no public acceptance step.
 
 ## Acceptance checks W1–W7
 
 | Check | Local rehearsal (5 December 2026, clean copy) | Public (6 December 2026) |
 |---|---|---|
-| W1 | PASS (B1; S1–S3) | **PARTIAL**: S1–S3 PASS on `/agents/`; B1 PASS only on the rehearsal build (`/agents-rehearsal/`), which is not a complete public acceptance check |
+| W1 | PASS (B1; S1–S3) | **PASS**: S1–S3 and B1p (production variant of B1) on `/agents/`; B1 itself passed on the rehearsal build |
 | W2 | PASS with the proxy in **mock** mode (P1–P3). Not live evidence. | **OUTSTANDING**: P1–P3 pass in mock mode only; needs A5 |
 | W3 | PARTIAL: status and analysis endpoints PASS; propose endpoint not called by the mock model | **OUTSTANDING**: B3 FAIL (mock model); needs A5 |
 | W4 | PASS (B5, B6, B14–B16; S4) | **PASS** (B5, B6, B14–B16 with server-side log; S4) |

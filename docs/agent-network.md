@@ -66,4 +66,4 @@ Your visitor's browser loads ActGrid's agents and runs them on your router; your
 
 ## 7. Evidence
 
-Public run on 6 December 2026: W4–W7 passed; W1 is partial (the browser check B1 ran on the rehearsal build only); W2 and W3 need a live model ([testing-and-validation.md §4](testing-and-validation.md)).
+Public run on 6 December 2026: W1 and W4–W7 passed; W2 and W3 need a live model ([testing-and-validation.md §4](testing-and-validation.md)).
