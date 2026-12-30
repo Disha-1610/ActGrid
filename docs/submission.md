@@ -37,6 +37,16 @@ The hypotheses (H1–H3), null hypotheses, primary metric (boundary recall at eq
 | API and MCP endpoints | `https://actgrid-api.onrender.com` (health <https://actgrid-api.onrender.com/api/health>, documentation <https://actgrid-api.onrender.com/api/docs>; MCP `/status/mcp`, `/propose/mcp`, `/analysis/mcp`, `/mcp`) |
 | Video (≤ 3 minutes) | *Not yet recorded* |
 
+## Agentic Web Component Index
+
+| Component | Repository Path | Public URL |
+|---|---|---|
+| Conforming `.json` network & manifest | `site/primary/agents/actgrid.network.json`, `site/primary/agents/agent-manifest.json` | <https://actgrid.pages.dev/agents/actgrid.network.json>, <https://actgrid.pages.dev/agents/agent-manifest.json> |
+| Browser `runtime` | `site/primary/agents/runtime/index.js` (and `runtime/*`) | <https://actgrid.pages.dev/agents/runtime/index.js> |
+| Interactive UI & MCP interface | `site/primary/agents/index.html`, `web/src/pages/Agent.tsx`, `api/mcp_server.py` | <https://actgrid.pages.dev/agents/>, `https://actgrid-api.onrender.com/{status,propose,analysis}/mcp` |
+| LLM & BYOK key configuration | `site/primary/agents/runtime/byok.js`, `site/primary/agents/runtime/ui.js` | **⚙ AI model settings** in <https://actgrid.pages.dev/agents/> |
+| Cross-site & peer interoperability | `site/primary/agents/agent-manifest.json`, `site/peer/agents/actgrid_peer_probe.network.json` | Exports `https://actgrid.pages.dev/agents/actgrid`; calls <https://actgrid-peer.pages.dev/agents/actgrid_peer_probe> |
+
 ## Results
 
 ### M3 boundary search: NOT RUN

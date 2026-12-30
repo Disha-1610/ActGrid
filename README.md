@@ -60,6 +60,17 @@ More detail: [docs/architecture.md](docs/architecture.md) and [docs/agent-networ
 
 The API runs on Render's free plan, which sleeps when idle: the first request can take 30–60 seconds. Deployment procedure, settings and rollback: [docs/deployment.md](docs/deployment.md).
 
+## Agentic Web & Submission Checklist
+
+| Requirement | Repository Location | Public Endpoint / Behaviour |
+|---|---|---|
+| Conforming `.json` network & manifest | [`site/primary/agents/actgrid.network.json`](site/primary/agents/actgrid.network.json), [`site/primary/agents/agent-manifest.json`](site/primary/agents/agent-manifest.json) | Served with `Access-Control-Allow-Origin: *` ([`_headers`](site/primary/_headers)) at `/agents/actgrid.network.json` and `/agents/agent-manifest.json` |
+| Browser `runtime` | [`site/primary/agents/runtime/`](site/primary/agents/runtime/index.js) (`index.js`, `engine.js`, `runner.js`, `sandbox-worker.js`) | Patched `nsDeploy` runtime booted in [`site/primary/agents/index.html`](site/primary/agents/index.html) at `/agents/` |
+| User & agent interaction interface | [`site/primary/agents/index.html`](site/primary/agents/index.html), [`web/src/pages/Agent.tsx`](web/src/pages/Agent.tsx), [`api/mcp_server.py`](api/mcp_server.py) | Browser chat + CRUSE generative UI on the Agents page; role-scoped MCP endpoints (`/status/mcp`, `/propose/mcp`, `/analysis/mcp`, `/mcp`) |
+| Optional LLM & API key config (BYOK) | [`site/primary/agents/runtime/byok.js`](site/primary/agents/runtime/byok.js), [`site/primary/agents/runtime/ui.js`](site/primary/agents/runtime/ui.js) | **⚙ AI model settings** inside the agent panel; keys stay in the browser and go directly to the user's provider |
+| Website & cross-site interoperability | [`site/primary/agents/actgrid.network.json`](site/primary/agents/actgrid.network.json), [`site/peer/agents/`](site/peer/agents/actgrid_peer_probe.network.json) | Calls ActGrid's MCP API, calls the peer site (`actgrid-peer.pages.dev`) with visitor consent, and exports `https://actgrid.pages.dev/agents/actgrid` for other sites (`peer_policy.mode: "open"`) |
+| Project features & functionality | [`README.md`](README.md), [`docs/agent-network.md`](docs/agent-network.md), [`docs/submission.md`](docs/submission.md) | Summarised in **Project Overview** and **Key Capabilities** above |
+
 ## Quick Start
 
 Requirements: Python 3.11 or later, Node.js 22 or later (CI uses 26, which the agent-network build needs), and Git.
