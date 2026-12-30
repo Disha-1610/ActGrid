@@ -62,14 +62,14 @@ The API runs on Render's free plan, which sleeps when idle: the first request ca
 
 ## Agentic Web & Submission Checklist
 
-| Requirement | Repository Location | Public Endpoint / Behaviour |
+| Requirement | Live Public Endpoint | Repository Source (Git-Tracked) |
 |---|---|---|
-| Conforming `.json` network & manifest | [`site/primary/agents/actgrid.network.json`](site/primary/agents/actgrid.network.json), [`site/primary/agents/agent-manifest.json`](site/primary/agents/agent-manifest.json) | Served with `Access-Control-Allow-Origin: *` ([`_headers`](site/primary/_headers)) at `/agents/actgrid.network.json` and `/agents/agent-manifest.json` |
-| Browser `runtime` | [`site/primary/agents/runtime/`](site/primary/agents/runtime/index.js) (`index.js`, `engine.js`, `runner.js`, `sandbox-worker.js`) | Patched `nsDeploy` runtime booted in [`site/primary/agents/index.html`](site/primary/agents/index.html) at `/agents/` |
-| User & agent interaction interface | [`site/primary/agents/index.html`](site/primary/agents/index.html), [`web/src/pages/Agent.tsx`](web/src/pages/Agent.tsx), [`api/mcp_server.py`](api/mcp_server.py) | Browser chat + CRUSE generative UI on the Agents page; role-scoped MCP endpoints (`/status/mcp`, `/propose/mcp`, `/analysis/mcp`, `/mcp`) |
-| Optional LLM & API key config (BYOK) | [`site/primary/agents/runtime/byok.js`](site/primary/agents/runtime/byok.js), [`site/primary/agents/runtime/ui.js`](site/primary/agents/runtime/ui.js) | **⚙ AI model settings** inside the agent panel; keys stay in the browser and go directly to the user's provider |
-| Website & cross-site interoperability | [`site/primary/agents/actgrid.network.json`](site/primary/agents/actgrid.network.json), [`site/peer/agents/`](site/peer/agents/actgrid_peer_probe.network.json) | Calls ActGrid's MCP API, calls the peer site (`actgrid-peer.pages.dev`) with visitor consent, and exports `https://actgrid.pages.dev/agents/actgrid` for other sites (`peer_policy.mode: "open"`) |
-| Project features & functionality | [`README.md`](README.md), [`docs/agent-network.md`](docs/agent-network.md), [`docs/submission.md`](docs/submission.md) | Summarised in **Project Overview** and **Key Capabilities** above |
+| Conforming `.json` network & manifest | [actgrid.network.json](https://actgrid.pages.dev/agents/actgrid.network.json), [agent-manifest.json](https://actgrid.pages.dev/agents/agent-manifest.json) (served with `Access-Control-Allow-Origin: *`) | [`network/actgrid.hocon`](network/actgrid.hocon), compiled by [`scripts/build_network.py`](scripts/build_network.py) & [`scripts/assemble_site.py`](scripts/assemble_site.py) |
+| Browser `runtime` | [runtime/index.js](https://actgrid.pages.dev/agents/runtime/index.js) (booted at <https://actgrid.pages.dev/agents/>) | Patched `nsDeploy` runtime: [`patches/nsdeploy/0001-actgrid-runtime-fixes.patch`](patches/nsdeploy/0001-actgrid-runtime-fixes.patch) |
+| User & agent interaction interface | <https://actgrid.pages.dev/agents/> (browser chat & CRUSE UI); MCP endpoints `/status/mcp`, `/propose/mcp`, `/analysis/mcp`, `/mcp` on `https://actgrid-api.onrender.com` | [`web/src/pages/Agent.tsx`](web/src/pages/Agent.tsx), [`api/mcp_server.py`](api/mcp_server.py) |
+| Optional LLM & API key config (BYOK) | **⚙ AI model settings** inside <https://actgrid.pages.dev/agents/> ([runtime/byok.js](https://actgrid.pages.dev/agents/runtime/byok.js)) | [`web/src/pages/Agent.tsx`](web/src/pages/Agent.tsx), [`docs/agent-network.md`](docs/agent-network.md) |
+| Website & cross-site interoperability | Calls ActGrid MCP API, calls peer [<https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json>](https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json) with visitor consent, and exports `https://actgrid.pages.dev/agents/actgrid` (`peer_policy.mode: "open"`) | [`network/actgrid.hocon`](network/actgrid.hocon), [`network/peer-probe/actgrid_peer_probe.hocon`](network/peer-probe/actgrid_peer_probe.hocon) |
+| Project features & functionality | <https://actgrid.pages.dev> | **Project Overview** & **Key Capabilities** above, [`docs/agent-network.md`](docs/agent-network.md), [`docs/submission.md`](docs/submission.md) |
 
 ## Quick Start
 

@@ -39,13 +39,13 @@ The hypotheses (H1–H3), null hypotheses, primary metric (boundary recall at eq
 
 ## Agentic Web Component Index
 
-| Component | Repository Path | Public URL |
+| Component | Live Public URL | Repository Source (Git-Tracked) |
 |---|---|---|
-| Conforming `.json` network & manifest | `site/primary/agents/actgrid.network.json`, `site/primary/agents/agent-manifest.json` | <https://actgrid.pages.dev/agents/actgrid.network.json>, <https://actgrid.pages.dev/agents/agent-manifest.json> |
-| Browser `runtime` | `site/primary/agents/runtime/index.js` (and `runtime/*`) | <https://actgrid.pages.dev/agents/runtime/index.js> |
-| Interactive UI & MCP interface | `site/primary/agents/index.html`, `web/src/pages/Agent.tsx`, `api/mcp_server.py` | <https://actgrid.pages.dev/agents/>, `https://actgrid-api.onrender.com/{status,propose,analysis}/mcp` |
-| LLM & BYOK key configuration | `site/primary/agents/runtime/byok.js`, `site/primary/agents/runtime/ui.js` | **⚙ AI model settings** in <https://actgrid.pages.dev/agents/> |
-| Cross-site & peer interoperability | `site/primary/agents/agent-manifest.json`, `site/peer/agents/actgrid_peer_probe.network.json` | Exports `https://actgrid.pages.dev/agents/actgrid`; calls <https://actgrid-peer.pages.dev/agents/actgrid_peer_probe> |
+| Conforming `.json` network & manifest | <https://actgrid.pages.dev/agents/actgrid.network.json>, <https://actgrid.pages.dev/agents/agent-manifest.json> | `network/actgrid.hocon`, `scripts/build_network.py`, `scripts/assemble_site.py` |
+| Browser `runtime` | <https://actgrid.pages.dev/agents/runtime/index.js> | `patches/nsdeploy/0001-actgrid-runtime-fixes.patch` |
+| Interactive UI & MCP interface | <https://actgrid.pages.dev/agents/>, `https://actgrid-api.onrender.com/{status,propose,analysis}/mcp` | `web/src/pages/Agent.tsx`, `api/mcp_server.py` |
+| LLM & BYOK key configuration | **⚙ AI model settings** in <https://actgrid.pages.dev/agents/> (<https://actgrid.pages.dev/agents/runtime/byok.js>) | `web/src/pages/Agent.tsx`, `docs/agent-network.md` |
+| Cross-site & peer interoperability | Exports `https://actgrid.pages.dev/agents/actgrid`; calls <https://actgrid-peer.pages.dev/agents/actgrid_peer_probe> (<https://actgrid-peer.pages.dev/agents/actgrid_peer_probe.network.json>) | `network/actgrid.hocon`, `network/peer-probe/actgrid_peer_probe.hocon` |
 
 ## Results
 
